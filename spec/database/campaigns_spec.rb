@@ -1,3 +1,5 @@
+require "rails_helper"
+
 RSpec.describe "Campaigns in the database" do
   describe "a version" do
     it "has to end after it starts" do
