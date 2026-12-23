@@ -3,8 +3,8 @@
 A Rails promotions engine that finds the best discount for a cart and never exceeds a promotion's limits, even under
 heavy concurrency.
 
-**Work in progress.** So far it has campaigns, an API that prices a cart, and a database that enforces the limits by itself.
-Reservations and the screen come next.
+**Work in progress.** So far it has campaigns, and an API that prices a cart and reserves its promotions. Expiring reservations,
+events and the screen come next.
 
 ## Run it without Docker
 
@@ -56,6 +56,24 @@ This always gives the lowest total, [without trying every combination](docs/adr/
   [say that they are an estimate](docs/adr/0005-quotes-prefer-to-answer.md).
 - A new kind of discount is [a new class](packs/pricing/lib/pricing/flash_price.rb) with one method.
 
+## How a promotion is reserved
+
+When the customer goes to pay, the store reserves the cart with the total that the customer saw. The reservation holds
+every unit, budget and coupon for 10 minutes, or [nothing at all](docs/adr/0006-how-a-reservation-counts.md).
+
+| Situation                                             | What happens                                                      |
+| ----------------------------------------------------- | ----------------------------------------------------------------- |
+| 100 requests want 10 units                            | Exactly 10 get one                                                |
+| The same request arrives 25 times                     | One reservation, and the same answer for all                      |
+| A customer opens many tabs                            | The limit of uses per customer holds                              |
+| Two carts have the same products in opposite orders   | Limits are always locked in the same order, so there is no deadlock |
+| A payment and a cancellation arrive together          | The first one wins, and the second is told so                     |
+| The price changed since the quote                     | Refused, with the new price                                       |
+| The payment arrives after the reservation expired     | Confirmed if there is still room                                  |
+| The connection drops in the middle                    | Nothing is left behind                                            |
+
+[These tests](spec/redemptions/concurrency_spec.rb) use up to 25 connections at once.
+
 ## What the database refuses
 
 | Situation                                                    | Defence                                                    | Test                                             |
@@ -75,3 +93,4 @@ This always gives the lowest total, [without trying every combination](docs/adr/
 3. [Development without Docker](docs/adr/0003-development-without-docker.md)
 4. [The best offer for each product](docs/adr/0004-best-offer-per-product.md)
 5. [Quotes prefer to answer, reservations prefer to be right](docs/adr/0005-quotes-prefer-to-answer.md)
+6. [How a reservation counts](docs/adr/0006-how-a-reservation-counts.md)

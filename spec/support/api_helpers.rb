@@ -37,6 +37,14 @@ module ApiHelpers
     { currency: "USD", lines:, **attributes }
   end
 
+  def reserve(cart, total:, key: SecureRandom.uuid, customer: "c1")
+    post_json("/v1/redemptions", cart.merge(customer_ref: customer, total:), headers: { "Idempotency-Key" => key })
+  end
+
+  def limits_of(campaign_id)
+    get_json("/v1/campaigns/#{campaign_id}")[:limits].to_h { [ it[:kind].to_sym, it.values_at(:reserved, :confirmed) ] }
+  end
+
   # What PostgreSQL being down looks like to the application.
   def database_down
     allow(ActiveRecord::Base.connection_pool).to receive(:with_connection)

@@ -29,6 +29,10 @@ module ApiErrors
     end
     rescue_from(ActionDispatch::Http::Parameters::ParseError) { problem(400, "invalid_json", "The body is not valid JSON") }
     rescue_from(ActiveRecord::RecordNotFound) { problem(404, "not_found", "There is nothing with this id") }
+    rescue_from(Redemptions::Refused) do |refused|
+      status = refused.code == :idempotency_key_reused ? 422 : 409
+      problem(status, refused.code, refused.message, **refused.details)
+    end
     rescue_from(Campaigns::CouponLookup::TooManyGuesses) do
       problem(429, "too_many_coupon_attempts", "This customer tried too many unknown coupons. Try again in a few minutes")
     end

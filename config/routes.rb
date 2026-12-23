@@ -11,5 +11,11 @@ Rails.application.routes.draw do
       resources :coupons, only: :create
     end
     resources :quotes, only: :create
+    resources :redemptions, only: %i[show create] do
+      member do
+        post :confirm
+        post :release
+      end
+    end
   end
 end
