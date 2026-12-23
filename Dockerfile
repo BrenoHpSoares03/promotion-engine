@@ -16,6 +16,8 @@ RUN apt-get update && apt-get install --yes --no-install-recommends libpq5 libya
 COPY --from=build /gems /gems
 COPY --from=build /app /app
 RUN mkdir -p tmp log && chown app tmp log
+# The file system can be read-only, except for these.
+VOLUME ["/tmp", "/app/tmp"]
 # By number, so that Kubernetes and ECS can tell that it is not root.
 USER 1000
 EXPOSE 3000

@@ -32,7 +32,7 @@ module Client
 
   # A new store for each run, so that they do not share campaigns.
   def self.key
-    @key ||= Class.new { extend Containers }
+    @key ||= ENV["STORE_KEY"] || Class.new { extend Containers }
                   .compose("run", "--rm", "--no-deps", "migrate", "bundle", "exec", "rails", "stores:create[E2E]")[/pe_\S+/]
   end
 
