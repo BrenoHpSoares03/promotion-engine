@@ -1,4 +1,6 @@
 require "active_support/core_ext/integer/time"
+require_relative "../../packs/platform/lib/current"
+require_relative "../../packs/platform/lib/json_log"
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
@@ -29,9 +31,9 @@ Rails.application.configure do
   # Skip http-to-https redirect for the default health check endpoint.
   # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/health/live" } } }
 
-  # Log to STDOUT with the current request id as a default log tag.
-  config.log_tags = [ :request_id ]
-  config.logger   = ActiveSupport::TaggedLogging.logger(STDOUT)
+  # Each line leaves at once, so that a process that dies does not take its last words with it.
+  $stdout.sync = true
+  config.logger = ActiveSupport::Logger.new($stdout, formatter: JsonLog.new)
 
   # Change to "debug" to log everything (including potentially personally-identifiable information!).
   config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "info")

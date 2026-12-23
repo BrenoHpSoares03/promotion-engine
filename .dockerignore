@@ -6,6 +6,7 @@
 /e2e
 /infra
 /load
+/observability
 /log/*
 /public/assets
 /spec

@@ -14,6 +14,12 @@ RSpec.shared_examples "redemptions" do |strategy|
     expect(get_json("/v1/redemptions/#{redemption[:id]}")).to eq(redemption)
   end
 
+  it "puts the id of the request in the event" do
+    reserve(cart, total: 8000)
+
+    expect(JSON.parse(Events::Outbox.order(:id).last.to_message[:payload])["request_id"]).to eq(response.headers["X-Request-Id"])
+  end
+
   it "confirms once, however many times it is asked" do
     id = reserve(cart, total: 8000)[:id]
     2.times { expect(post_json("/v1/redemptions/#{id}/confirm")[:status]).to eq("confirmed") }

@@ -320,7 +320,8 @@ CREATE TABLE public.outbox_events (
     key uuid NOT NULL,
     data jsonb NOT NULL,
     occurred_at timestamp with time zone DEFAULT now() NOT NULL,
-    published_at timestamp with time zone
+    published_at timestamp with time zone,
+    request_id text
 );
 
 
@@ -846,6 +847,7 @@ ALTER TABLE ONLY public.redemptions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261224070000'),
 ('20261224060000'),
 ('20261224050000'),
 ('20261224020000'),

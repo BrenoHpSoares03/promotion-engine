@@ -60,7 +60,7 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
-      - run: docker compose up --build --detach --wait api maintenance sidekiq publisher reporter
+      - run: docker compose up --build --detach --wait api maintenance sidekiq publisher reporter monitor grafana
       - run: bundle exec rspec e2e --format documentation
       - if: failure()
         run: docker compose logs --tail 200

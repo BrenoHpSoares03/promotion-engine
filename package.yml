@@ -2,6 +2,7 @@ enforce_dependencies: true
 dependencies:
   - packs/campaigns
   - packs/events
+  - packs/monitoring
   - packs/platform
   - packs/pricing
   - packs/redemptions

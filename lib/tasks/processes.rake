@@ -7,6 +7,16 @@ namespace :processes do
     end
   end
 
+  desc "Check the database and show the numbers to Prometheus"
+  task monitor: :environment do
+    server = Metrics.serve(Monitoring::REGISTRY)
+    WorkerLoop.new("monitor", pause: 15).stop_on_signals.run do
+      Monitoring.check
+      0
+    end
+    server.stop(true)
+  end
+
   desc "Send the events in the outbox to Kafka"
   task publisher: :environment do
     WorkerLoop.new("publisher", pause: 0.2, retry_on: [ WaterDrop::Errors::ProduceError ]).stop_on_signals.run do

@@ -70,4 +70,22 @@ RSpec.describe "When something fails" do
     expect(units(id)).to eq([ 0, 0 ])
     expect_counters_to_match
   end
+
+  it "a wrong limit: an alarm rings until it is repaired" do
+    id = campaign(limits: { units: [ { sku:, max: 10 } ] })
+    eventually(within: 90) { expect(ringing).to be_empty }
+
+    sql("UPDATE limits SET reserved = 3 WHERE campaign_id = '#{id}'")
+    eventually(within: 60) { expect(ringing).to eq([ "wrong-limits" ]) }
+    sql("UPDATE limits SET reserved = 0 WHERE campaign_id = '#{id}'")
+    eventually(within: 90) { expect(ringing).to be_empty }
+  end
+
+  def ringing
+    groups = JSON.parse(Net::HTTP.get(URI("http://127.0.0.1:3001/api/prometheus/grafana/api/v1/rules"))).dig("data", "groups")
+    rules = groups.flat_map { it["rules"] }
+    expect(rules.size).to eq(7)
+    # The budgets of other tests may be almost gone.
+    rules.reject { it["state"] == "inactive" }.map { it["uid"] } - [ "budget-ending" ]
+  end
 end

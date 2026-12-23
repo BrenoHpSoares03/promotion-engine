@@ -6,6 +6,7 @@ module V1
       cart = CartInput.build(body)
       running = Campaigns::Running.from_cache(store_id, body[:currency])
       quote = Campaigns::CartQuote.new(cart, running:, currency: body[:currency], **coupon_for(body))
+      Metrics::ESTIMATES.increment if running.estimate
       render json: quote
     end
 
