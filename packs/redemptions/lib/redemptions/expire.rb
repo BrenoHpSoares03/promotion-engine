@@ -11,7 +11,7 @@ module Redemptions
         Redemption.where(id: due).update_all(status: "expired", settled_at: Time.current)
         CouponClaims.release(due)
         Announce.call("expired", due)
-        LimitCounters.release(due)
+        Limits.release(due)
         due.size
       end
     end

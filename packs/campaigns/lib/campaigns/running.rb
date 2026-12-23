@@ -15,8 +15,13 @@ module Campaigns
     BUILT_FOR = 1.second
 
     class << self
-      # Exact, for a reservation.
-      def from_database(store_id, currency, now: Time.current) = new(load(store_id), currency, now)
+      # Exact, for a reservation. Reads only what this cart can use, and not every campaign of the store.
+      def for_cart(store_id, currency, cart, coupon: nil)
+        for_products = Offer.where(sku: cart.lines.map(&:sku)).or(Offer.where(category: cart.lines.filter_map(&:category)))
+        for_coupon = Offer.where(sku: nil, category: nil, campaign_version_id: Version.where(campaign_id: coupon.campaign_id)) if coupon
+        rows = [ for_products, for_coupon ].compact.flat_map { load(store_id, it) }
+        new(rows, currency, Time.current)
+      end
 
       # Up to a few seconds old, for a quote.
       def from_cache(store_id, currency, now: Time.current)
@@ -36,8 +41,8 @@ module Campaigns
 
       private
 
-      def load(store_id)
-        rows = Offer.joins("JOIN campaign_versions ON campaign_versions.id = offers.campaign_version_id")
+      def load(store_id, offers = Offer.all)
+        rows = offers.joins("JOIN campaign_versions ON campaign_versions.id = offers.campaign_version_id")
                     .joins("JOIN campaigns ON campaigns.id = campaign_versions.campaign_id")
                     .where(campaigns: { store_id: })
                     .where("campaign_versions.status = 'published' AND campaign_versions.ends_at > now()")

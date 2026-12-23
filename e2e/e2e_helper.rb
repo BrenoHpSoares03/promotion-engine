@@ -101,9 +101,13 @@ module Client
         SELECT limits.id FROM limits
         LEFT JOIN limit_usages ON limit_usages.limit_id = limits.id
         LEFT JOIN redemptions ON redemptions.id = limit_usages.redemption_id
+        WHERE strategy = 'counter'
         GROUP BY limits.id
         HAVING reserved <> coalesce(sum(amount) FILTER (WHERE redemptions.status = 'reserved'), 0)
             OR confirmed <> coalesce(sum(amount) FILTER (WHERE redemptions.status = 'confirmed'), 0)
+        UNION ALL
+        SELECT limit_id FROM limit_units LEFT JOIN redemptions ON redemptions.id = redemption_id
+        WHERE state <> coalesce(redemptions.status, 'free')
       ) AS wrong
     SQL
     expect(wrong).to eq("0")

@@ -193,6 +193,12 @@ components:
                 properties:
                   sku: { $ref: "#/components/schemas/Sku" }
                   max: { type: integer, minimum: 1, maximum: 1000000000 }
+                  strategy:
+                    enum: [counter, rows]
+                    default: counter
+                    description: >-
+                      How the units are counted. With rows, simultaneous reservations do not wait for each other, and
+                      there can be up to 100,000 units.
         version: { $ref: "#/components/schemas/CampaignVersion" }
     CampaignVersion:
       type: object

@@ -22,6 +22,7 @@ GRANT SELECT, INSERT, UPDATE (max, reserved, confirmed) ON limits TO promotion_a
 GRANT SELECT, INSERT, UPDATE (updated_at) ON coupon_batches TO promotion_api;
 GRANT SELECT, INSERT, UPDATE (disabled_at) ON coupons TO promotion_api;
 GRANT SELECT, INSERT, UPDATE (status, settled_at) ON redemptions TO promotion_api;
+GRANT SELECT, INSERT, UPDATE (state, redemption_id) ON limit_units TO promotion_api;
 GRANT SELECT, INSERT ON limit_usages TO promotion_api;
 GRANT SELECT, INSERT, UPDATE (released_at) ON coupon_claims TO promotion_api;
 GRANT SELECT (id), INSERT ON outbox_events TO promotion_api;
@@ -29,6 +30,7 @@ GRANT SELECT (id), INSERT ON outbox_events TO promotion_api;
 -- Maintenance and Sidekiq.
 GRANT SELECT, UPDATE (status, settled_at) ON redemptions TO promotion_worker;
 GRANT SELECT, UPDATE (reserved, confirmed) ON limits TO promotion_worker;
+GRANT SELECT, UPDATE (state, redemption_id) ON limit_units TO promotion_worker;
 GRANT SELECT ON limit_usages TO promotion_worker;
 GRANT SELECT, UPDATE (released_at) ON coupon_claims TO promotion_worker;
 GRANT SELECT, UPDATE (created, updated_at) ON coupon_batches TO promotion_worker;

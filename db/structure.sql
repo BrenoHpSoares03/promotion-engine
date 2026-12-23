@@ -213,6 +213,34 @@ CREATE TABLE public.coupons (
 
 
 --
+-- Name: limit_units; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.limit_units (
+    id bigint NOT NULL,
+    limit_id uuid NOT NULL,
+    state text DEFAULT 'free'::text NOT NULL,
+    redemption_id uuid,
+    CONSTRAINT limit_units_state_check CHECK ((state = ANY (ARRAY['free'::text, 'reserved'::text, 'confirmed'::text]))),
+    CONSTRAINT limit_units_taken_by_someone CHECK (((state = 'free'::text) = (redemption_id IS NULL)))
+);
+
+
+--
+-- Name: limit_units_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.limit_units ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.limit_units_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
 -- Name: limit_usages; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -237,13 +265,17 @@ CREATE TABLE public.limits (
     max bigint NOT NULL,
     reserved bigint DEFAULT 0 NOT NULL,
     confirmed bigint DEFAULT 0 NOT NULL,
+    strategy text DEFAULT 'counter'::text NOT NULL,
     CONSTRAINT limits_confirmed_check CHECK ((confirmed >= 0)),
     CONSTRAINT limits_customer_matches_kind CHECK (((kind = 'uses_per_customer'::text) = (customer_ref IS NOT NULL))),
     CONSTRAINT limits_kind_check CHECK ((kind = ANY (ARRAY['uses'::text, 'uses_per_customer'::text, 'budget'::text, 'units'::text]))),
     CONSTRAINT limits_max_check CHECK ((max >= 0)),
     CONSTRAINT limits_not_exceeded CHECK (((reserved + confirmed) <= max)),
+    CONSTRAINT limits_only_units_have_rows CHECK (((strategy = 'counter'::text) OR ((kind = 'units'::text) AND (max <= 100000)))),
     CONSTRAINT limits_reserved_check CHECK ((reserved >= 0)),
-    CONSTRAINT limits_sku_matches_kind CHECK (((kind = 'units'::text) = (sku IS NOT NULL)))
+    CONSTRAINT limits_rows_have_no_counters CHECK (((strategy = 'counter'::text) OR ((reserved + confirmed) = 0))),
+    CONSTRAINT limits_sku_matches_kind CHECK (((kind = 'units'::text) = (sku IS NOT NULL))),
+    CONSTRAINT limits_strategy_check CHECK ((strategy = ANY (ARRAY['counter'::text, 'rows'::text])))
 )
 WITH (fillfactor='50');
 
@@ -433,6 +465,14 @@ ALTER TABLE ONLY public.coupons
 
 
 --
+-- Name: limit_units limit_units_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.limit_units
+    ADD CONSTRAINT limit_units_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: limit_usages limit_usages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -576,10 +616,45 @@ CREATE INDEX coupons_by_campaign ON public.coupons USING btree (campaign_id);
 
 
 --
+-- Name: limit_units_by_limit; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX limit_units_by_limit ON public.limit_units USING btree (limit_id, state);
+
+
+--
+-- Name: limit_units_by_redemption; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX limit_units_by_redemption ON public.limit_units USING btree (redemption_id) WHERE (redemption_id IS NOT NULL);
+
+
+--
+-- Name: limit_units_free; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX limit_units_free ON public.limit_units USING btree (limit_id) WHERE (state = 'free'::text);
+
+
+--
 -- Name: limit_usages_by_limit; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX limit_usages_by_limit ON public.limit_usages USING btree (limit_id);
+
+
+--
+-- Name: offers_by_category; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX offers_by_category ON public.offers USING btree (category) WHERE (category IS NOT NULL);
+
+
+--
+-- Name: offers_by_sku; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX offers_by_sku ON public.offers USING btree (sku) WHERE (sku IS NOT NULL);
 
 
 --
@@ -709,6 +784,22 @@ ALTER TABLE ONLY public.coupons
 
 
 --
+-- Name: limit_units limit_units_limit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.limit_units
+    ADD CONSTRAINT limit_units_limit_id_fkey FOREIGN KEY (limit_id) REFERENCES public.limits(id);
+
+
+--
+-- Name: limit_units limit_units_redemption_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.limit_units
+    ADD CONSTRAINT limit_units_redemption_id_fkey FOREIGN KEY (redemption_id) REFERENCES public.redemptions(id);
+
+
+--
 -- Name: limit_usages limit_usages_limit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -755,6 +846,8 @@ ALTER TABLE ONLY public.redemptions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261224060000'),
+('20261224050000'),
 ('20261224020000'),
 ('20261224010000'),
 ('20261223230000'),

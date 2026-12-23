@@ -22,7 +22,11 @@ RSpec.describe "When something fails" do
 
   it "PostgreSQL: quotes become estimates, and a reservation can be repeated later" do
     campaign
-    quote
+    # Long enough for every process to notice that Redis is back, after the test before this one.
+    4.times do
+      quote
+      sleep 1
+    end
     key = SecureRandom.uuid
     without("postgres") do
       eventually { expect(quote.body).to include(total: 15_000, estimate: true) }

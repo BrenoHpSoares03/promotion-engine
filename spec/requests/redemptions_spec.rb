@@ -1,7 +1,7 @@
 require "rails_helper"
 
-RSpec.describe "Redemptions", type: :request do
-  let(:limits) { { uses: 2, budget: 5000, units: [ { sku: "shirt", max: 3 } ] } }
+RSpec.shared_examples "redemptions" do |strategy|
+  let(:limits) { { uses: 2, budget: 5000, units: [ { sku: "shirt", max: 3, strategy: } ] } }
   let!(:campaign_id) { running_campaign(limits:) }
 
   it "holds the units, the budget and one use" do
@@ -39,6 +39,14 @@ RSpec.describe "Redemptions", type: :request do
     expect(response).to have_http_status(:conflict)
     expect(answer).to include(code: "sold_out", limits: [ { campaign: "Black Friday", limit: "units", sku: "shirt" } ])
     expect(limits_of(campaign_id)).to eq(uses: [ 1, 0 ], budget: [ 2000, 0 ], units: [ 2, 0 ])
+  end
+
+  it "does not ask the database again right after the units ran out" do
+    reserve(cart({ sku: "shirt", unit_price: 5000, quantity: 3 }), total: 12_000)
+    reserve(cart, total: 8000)
+    expect(Redemptions::Redemption).not_to receive(:insert_all)
+
+    expect(reserve(cart, total: 8000)).to include(code: "sold_out", limits: [ include(limit: "units") ])
   end
 
   it "refuses a price that changed, and shows the new one" do
@@ -128,7 +136,7 @@ RSpec.describe "Redemptions", type: :request do
 
     before do
       Redemptions::Redemption.where(id:).update_all(status: "expired", settled_at: Time.current)
-      Redemptions::LimitCounters.release([ id ])
+      Redemptions::Limits.release([ id ])
     end
 
     it "confirms if there is still room" do
@@ -148,5 +156,12 @@ RSpec.describe "Redemptions", type: :request do
       expect(post_json("/v1/redemptions/#{id}/release")[:status]).to eq("expired")
       expect(limits_of(campaign_id)[:units]).to eq([ 0, 0 ])
     end
+  end
+end
+
+# Whoever reserves cannot tell which strategy counts the units.
+RSpec.describe "Redemptions", type: :request do
+  %w[counter rows].each do |strategy|
+    context("with the strategy #{strategy}") { it_behaves_like "redemptions", strategy }
   end
 end

@@ -37,8 +37,9 @@ class SimulationForm
   def price(body)
     # Its own customer, so that trying coupons here blocks nobody.
     lookup = Campaigns::CouponLookup.call(store_id:, code: body[:coupon], customer_ref: "simulator")
-    running = Campaigns::Running.from_database(store_id, currency)
-    Campaigns::CartQuote.new(CartInput.build(body), running:, currency:, **lookup).as_json
+    cart = CartInput.build(body)
+    running = Campaigns::Running.for_cart(store_id, currency, cart, coupon: lookup[:coupon])
+    Campaigns::CartQuote.new(cart, running:, currency:, **lookup).as_json
   end
 
   def cart

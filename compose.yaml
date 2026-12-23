@@ -121,6 +121,13 @@ services:
       <<: *environment
       DATABASE_URL: postgres://promotion_reporter:reporter@postgres/promotion_engine
 
+  # Only for the load tests, as docs/load-test.md describes.
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: [load]
+    environment: { API_URL: "http://api:3000" }
+    volumes: [./load:/load:ro, ./tmp/load:/data:ro]
+
 volumes:
   postgres-data:
   queue-data:

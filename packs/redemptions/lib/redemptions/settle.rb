@@ -10,10 +10,10 @@ module Redemptions
     def confirm
       change do |redemption|
         case redemption.status
-        when "reserved" then LimitCounters.confirm(redemption.id)
+        when "reserved" then Limits.confirm(redemption.id)
         when "expired"
           CouponClaims.claim_again(redemption.id)
-          LimitCounters.confirm_again(redemption.id)
+          Limits.confirm_again(redemption.id)
         when "released" then refuse(redemption)
         end
         "confirmed"
@@ -25,7 +25,7 @@ module Redemptions
         case redemption.status
         when "reserved"
           CouponClaims.release([ redemption.id ])
-          LimitCounters.release([ redemption.id ])
+          Limits.release([ redemption.id ])
           "released"
         when "confirmed" then refuse(redemption)
         # An expired one already gave everything back.

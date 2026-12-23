@@ -8,9 +8,9 @@ RSpec.describe "Campaigns", type: :request do
     expect(response).to have_http_status(:created)
     expect(campaign).to include(name: "Black Friday", max_uses_per_customer: 2)
     expect(campaign[:limits]).to eq([
-      { kind: "budget", max: 50_000, reserved: 0, confirmed: 0 },
-      { kind: "units", sku: "shirt", max: 10, reserved: 0, confirmed: 0 },
-      { kind: "uses", max: 100, reserved: 0, confirmed: 0 }
+      { kind: "budget", strategy: "counter", max: 50_000, reserved: 0, confirmed: 0 },
+      { kind: "units", sku: "shirt", strategy: "counter", max: 10, reserved: 0, confirmed: 0 },
+      { kind: "uses", strategy: "counter", max: 100, reserved: 0, confirmed: 0 }
     ])
     expect(campaign[:versions]).to match([ include(number: 1, status: "draft") ])
     expect(campaign[:versions].first[:offers]).to match([ include(kind: "percent", sku: "shirt", percent_bps: 2000) ])
@@ -84,6 +84,7 @@ RSpec.describe "Campaigns", type: :request do
     "two offers for the cart" => { offers: [ { kind: "percent", percent_bps: 1 }, { kind: "percent", percent_bps: 2 } ] },
     "paying for more than is bought" => { offers: [ { kind: "buy_x_pay_y", sku: "shirt", buy_quantity: 2, pay_quantity: 3 } ] },
     "a minimum for a product" => { offers: [ { kind: "percent", sku: "shirt", percent_bps: 1, min_subtotal: 100 } ] },
+    "too many rows" => { limits: { units: [ { sku: "shirt", max: 100_001, strategy: "rows" } ] } },
     "the same unit limit twice" => { limits: { units: [ { sku: "shirt", max: 1 }, { sku: "shirt", max: 2 } ] } }
   }.each do |description, attributes|
     it "refuses #{description}" do

@@ -13,13 +13,15 @@ RSpec.describe "A purchase" do
     eventually { expect(totals(id)).to include(reserved: 1, confirmed: 1, discount: 5000) }
   end
 
-  it "sells exactly the units of a flash sale" do
-    id = campaign(limits: { units: [ { sku:, max: 50 } ] })
-    statuses = in_parallel(20, 400) { reserve.status }
+  %w[counter rows].each do |strategy|
+    it "sells exactly the units of a flash sale, with the strategy #{strategy}" do
+      id = campaign(limits: { units: [ { sku:, max: 50, strategy: } ] })
+      statuses = in_parallel(20, 400) { reserve.status }
 
-    expect(statuses.tally).to eq(201 => 50, 409 => 350)
-    expect(units(id)).to eq([ 50, 0 ])
-    expect_counters_to_match
+      expect(statuses.tally).to eq(201 => 50, 409 => 350)
+      expect(units(id)).to eq([ 50, 0 ])
+      expect_counters_to_match
+    end
   end
 
   # The containers were started with HOLD_SECONDS=15.
