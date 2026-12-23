@@ -1,6 +1,19 @@
 Rails.application.routes.draw do
   get "health/live" => "rails/health#show"
 
+  root to: redirect("/admin/campaigns")
+
+  namespace :admin do
+    resources :campaigns, only: %i[index show new create] do
+      member do
+        get :live
+        post :publish
+        post :retire
+      end
+    end
+    resource :simulation, only: :show
+  end
+
   namespace :v1 do
     resources :campaigns, only: %i[index show create] do
       member do

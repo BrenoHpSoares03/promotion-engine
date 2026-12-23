@@ -1,0 +1,55 @@
+<% content_for :title, "Try a cart" %>
+<h1>Try a cart</h1>
+<p>See what a customer would pay now, and why. This reserves nothing.</p>
+<%= turbo_frame_tag "simulation", data: { turbo_action: "advance" } do %>
+  <%= render "admin/problems", form: @form %>
+  <%= form_with model: @form, scope: :simulation, url: admin_simulation_path, method: :get do |f| %>
+    <div class="fields">
+      <div><%= f.label :store_id, "Store" %><%= f.collection_select :store_id, Campaigns::Store.order(:name), :id, :name %></div>
+      <div><%= f.label :currency %><%= f.text_field :currency, required: true, maxlength: 3 %></div>
+      <div><%= f.label :coupon %><%= f.text_field :coupon, maxlength: 40 %></div>
+    </div>
+    <div class="scroll">
+      <table class="cart">
+        <thead><tr><th>Product code</th><th>Category</th><th>Price</th><th>Quantity</th></tr></thead>
+        <tbody>
+          <% @form.lines.each_with_index do |line, index| %>
+            <tr>
+              <% { sku: "Product code", category: "Category", price: "Price", quantity: "Quantity" }.each do |field, label| %>
+                <td><%= text_field_tag "simulation[lines][#{index}][#{field}]", line[field], "aria-label": "#{label}, line #{index + 1}", inputmode: ({ price: "decimal", quantity: "numeric" }[field]) %></td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <%= f.submit "Calculate", name: nil, class: "button" %>
+  <% end %>
+
+  <% if @quote %>
+    <section class="receipt" aria-label="Price">
+      <% currency = @quote[:currency] %>
+      <% @quote[:lines].each do |line| %>
+        <div class="line">
+          <p class="item"><span><%= line[:quantity] %> × <%= line[:sku] %></span> <span><%= money(line[:subtotal], currency) %></span></p>
+          <% if line[:offer] %>
+            <p class="item"><span class="tag"><%= line[:offer][:campaign] %></span> <span><%= money(-line[:offer][:discount], currency) %></span></p>
+          <% end %>
+          <% line[:refused].each do |refused| %>
+            <p class="refused"><%= refused[:campaign] %> was not used: <%= reason(refused[:reason]) %>.</p>
+          <% end %>
+        </div>
+      <% end %>
+      <% if (coupon = @quote[:coupon]) %>
+        <div class="line">
+          <% if coupon[:applied] %>
+            <p class="item"><span class="tag">Coupon <%= coupon[:code] %></span> <span><%= money(-@quote[:lines].sum { it[:coupon_discount] }, currency) %></span></p>
+          <% else %>
+            <p class="refused">Coupon <%= coupon[:code] %> was not used: <%= reason(coupon[:reason]) %>.</p>
+          <% end %>
+        </div>
+      <% end %>
+      <p class="item total"><span>Total</span> <span><%= money(@quote[:total], currency) %></span></p>
+    </section>
+  <% end %>
+<% end %>

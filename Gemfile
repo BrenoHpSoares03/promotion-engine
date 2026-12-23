@@ -2,13 +2,17 @@ source "https://rubygems.org"
 
 ruby file: ".ruby-version"
 
+gem "importmap-rails", "~> 2.2"
 gem "json_schemer", "~> 2.4"
 gem "karafka", "~> 2.6"
 gem "pg", "~> 1.7"
+gem "propshaft", "~> 1.3"
 gem "puma", "~> 8.0"
 gem "rails", "~> 8.1.4"
 gem "redis", "~> 5.4"
 gem "sidekiq", "~> 8.1"
+gem "stimulus-rails", "~> 1.3"
+gem "turbo-rails", "~> 2.0"
 
 group :development, :test do
   gem "brakeman", require: false

@@ -3,8 +3,8 @@
 A Rails promotions engine that finds the best discount for a cart and never exceeds a promotion's limits, even under
 heavy concurrency.
 
-**Work in progress.** So far it has campaigns, and an API that prices a cart and reserves its promotions, and reports. The screen
-comes next.
+**Work in progress.** So far it has campaigns, and an API that prices a cart and reserves its promotions, reports and a screen.
+Tests in Docker, load tests and monitoring come next.
 
 ## Run it without Docker
 
@@ -18,7 +18,7 @@ bin/env bundle exec rspec
 
 The first tests cover the discount calculation, which needs neither Rails nor the database.
 
-`bin/setup` puts Ruby, PostgreSQL, Redis, Kafka and the gems in `~/.local/share/promotion-engine`, about 3 GB, and starts servers
+`bin/setup` puts Ruby, PostgreSQL, Redis, Kafka and the gems in `~/.local/share/promotion-engine`, about 3.5 GB, and starts servers
 that only your user can reach. `bin/env` runs a command with those tools. `bin/services stop` stops the servers.
 
 With your own Ruby, PostgreSQL 18, Redis 8 and Kafka 4, set `PGHOST`, `PGUSER`, `CACHE_REDIS_URL`,
@@ -44,6 +44,16 @@ bin/env bundle exec sidekiq               # creates coupons in batches
 bin/env bin/rails processes:publisher     # sends events to Kafka
 bin/env bundle exec karafka server        # reads the events and counts them for the reports
 ```
+
+## The screen
+
+Set `ADMIN_USER` and `ADMIN_PASSWORD` before starting the server, and open `localhost:3000`. It creates and publishes
+campaigns, shows their limits as they change, and explains the price of any cart.
+
+![A campaign with its limits and the reservations of the last hour](docs/images/campaign.png)
+
+The page asks for the numbers every two seconds, only while someone is looking at it. That needs no open connection for
+each viewer.
 
 ## How a cart is priced
 

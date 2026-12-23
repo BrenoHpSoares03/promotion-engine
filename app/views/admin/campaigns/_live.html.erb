@@ -1,0 +1,45 @@
+<h2>Limits</h2>
+<% if @campaign.limits.empty? && @campaign.max_uses_per_customer.nil? %>
+  <p>This campaign has no limits.</p>
+<% end %>
+<div class="limits">
+  <% @campaign.limits.each do |limit| %>
+    <% left = limit.max - limit.reserved - limit.confirmed %>
+    <div class="limit">
+      <h3><%= AdminHelper::LIMITS.fetch(limit.kind) %><%= " of #{limit.sku}" if limit.sku %></h3>
+      <p class="left"><strong><%= limit_amount(limit, left, @campaign.currency) %></strong> left of <%= limit_amount(limit, limit.max, @campaign.currency) %></p>
+      <svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+        <rect class="free" width="100" height="4" />
+        <rect class="held" width="<%= 100.0 * (limit.confirmed + limit.reserved) / limit.max %>" height="4" />
+        <rect class="sold" width="<%= 100.0 * limit.confirmed / limit.max %>" height="4" />
+      </svg>
+      <p class="key">
+        <span class="sold"><%= limit_amount(limit, limit.confirmed, @campaign.currency) %> confirmed</span>
+        <span class="held"><%= limit_amount(limit, limit.reserved, @campaign.currency) %> on hold</span>
+      </p>
+    </div>
+  <% end %>
+</div>
+<% if @campaign.max_uses_per_customer %>
+  <p>Each customer can use it <%= pluralize(@campaign.max_uses_per_customer, "time") %>.</p>
+<% end %>
+
+<h2>Reservations</h2>
+<% totals = @report[:totals] %>
+<p>
+  <%= number_with_delimiter(totals[:reserved]) %> in total. <%= number_with_delimiter(totals[:confirmed]) %> were confirmed,
+  <%= number_with_delimiter(totals[:released]) %> cancelled and <%= number_with_delimiter(totals[:expired]) %> expired.
+  Confirmed discounts add up to <%= money(totals[:discount], @campaign.currency) %>.
+</p>
+<% bars = last_hour(@report) %>
+<% highest = bars.map(&:last).max %>
+<figure>
+  <svg class="hour" viewBox="0 0 600 80" role="img" aria-label="Reservations in each of the last 60 minutes. The highest was <%= highest %>.">
+    <line x1="0" x2="600" y1="79.5" y2="79.5" />
+    <% bars.each_with_index do |(ago, count), index| %>
+      <% height = highest.zero? ? 0 : 76.0 * count / highest %>
+      <rect x="<%= index * 10 + 1 %>" y="<%= 79 - height %>" width="8" height="<%= height %>"><title><%= pluralize(count, "reservation") %>, <%= ago.zero? ? "this minute" : "#{ago} min ago" %></title></rect>
+    <% end %>
+  </svg>
+  <figcaption>The last 60 minutes. The busiest one had <%= number_with_delimiter(highest) %>. These numbers can be a few seconds late, and the limits above are exact.</figcaption>
+</figure>

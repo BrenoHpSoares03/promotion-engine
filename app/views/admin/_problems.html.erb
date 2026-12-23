@@ -1,0 +1,5 @@
+<% if form.errors.any? %>
+  <div class="message problem" role="alert">
+    <ul><% form.errors.full_messages.each do |text| %><li><%= text %></li><% end %></ul>
+  </div>
+<% end %>

@@ -1,5 +1,6 @@
 module Campaigns
   class Campaign < ActiveRecord::Base
+    belongs_to :store
     has_many :versions, -> { order(:number) }
     has_many :limits, -> { where(customer_ref: nil).order(:kind, :sku) }
     has_many :coupons
