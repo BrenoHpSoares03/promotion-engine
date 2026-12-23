@@ -64,3 +64,40 @@ jobs:
       - run: bundle exec rspec e2e --format documentation
       - if: failure()
         run: docker compose logs --tail 200
+
+  infrastructure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TF_VAR_hold_seconds: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive infra
+      - run: pipx run checkov==3.4.16 --directory infra --framework terraform --quiet --compact --skip-download
+
+      # The AWS design is planned against an imitation of AWS. This job has no credentials.
+      - run: terraform -chdir=infra/aws init -input=false -lockfile=readonly
+      - run: terraform -chdir=infra/aws validate
+      - run: terraform -chdir=infra/aws test
+
+      # The local environment is created for real, and has to match its description right after.
+      - run: terraform -chdir=infra/local init -input=false -lockfile=readonly
+      - run: terraform -chdir=infra/local apply -input=false -auto-approve
+      - run: terraform -chdir=infra/local plan -input=false -detailed-exitcode
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - name: Make a purchase
+        run: |
+          STORE_KEY=$(docker run --rm --network promotion --env SECRET_KEY_BASE_DUMMY=1 \
+            --env DATABASE_URL=postgres://promotion:promotion@postgres/promotion_engine \
+            promotion-engine:local bundle exec rails 'stores:create[CI]' | grep --only-matching 'pe_.*')
+          export STORE_KEY
+          bundle exec rspec e2e/purchase_spec.rb -e "goes from the quote" -e "gives the unit back" -e "creates coupons"
+      - if: failure()
+        run: for name in api maintenance sidekiq publisher reporter; do docker logs --tail 50 promotion-$name; done
+      - run: terraform -chdir=infra/local destroy -input=false -auto-approve

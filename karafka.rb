@@ -1,6 +1,7 @@
 class KarafkaApp < Karafka::App
   setup do |config|
     config.kafka = {
+      "security.protocol": ENV["KAFKA_TLS"] == "true" ? "ssl" : "plaintext",
       "bootstrap.servers": ENV.fetch("KAFKA_BROKERS", "127.0.0.1:9092"),
       # A new report starts from the first event.
       "auto.offset.reset": "earliest",
