@@ -4,7 +4,17 @@ A Rails promotions engine that finds the best discount for a cart and never exce
 heavy concurrency.
 
 **Work in progress.** So far it has campaigns, and an API that prices a cart and reserves its promotions, reports and a screen.
-Tests in Docker, load tests and monitoring come next.
+Load tests and monitoring come next.
+
+## Run it with Docker
+
+```sh
+docker compose up --build --detach --wait api maintenance sidekiq publisher reporter
+key=$(docker compose run --rm migrate bundle exec rails "stores:create[My shop]")
+```
+
+The screen is at `localhost:3000`, with the user `admin` and the password `admin`. Each process has
+[its own database user](db/permissions.sql), which can do only what that process needs.
 
 ## Run it without Docker
 
@@ -112,6 +122,20 @@ same transaction. If Kafka is down, purchases go on and the events wait. If an e
 | A single-use coupon is used twice                            | A unique index over the active claims                      | [redemptions](spec/database/redemptions_spec.rb) |
 | The same request creates two redemptions                     | A unique idempotency key per store                         | [redemptions](spec/database/redemptions_spec.rb) |
 | The application rewrites a price or its history              | A database role [without that permission](db/permissions.sql) | [permissions](spec/database/permissions_spec.rb) |
+
+## When something fails
+
+[These tests](e2e/failures_spec.rb) stop the real containers in the middle of the work.
+
+| What fails                | What happens                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| Kafka                     | Purchases go on. The events arrive when it comes back                                 |
+| The Redis of the cache    | Quotes come from PostgreSQL                                                           |
+| PostgreSQL                | Quotes become estimates, and a reservation gets 503. The same request works later     |
+| The API, killed           | No reservation is half done. Repeating every request gives one reservation for each   |
+| The background processes  | Expirations and events continue from where they were                                  |
+
+To run them, set `HOLD_SECONDS=15`, start the containers and use `bundle exec rspec e2e`. They need Chrome.
 
 ## Decisions
 

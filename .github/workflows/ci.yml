@@ -49,3 +49,18 @@ jobs:
       - run: bundle exec rspec packs/pricing/spec
       - run: bundle exec rails db:prepare
       - run: bundle exec rspec
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HOLD_SECONDS: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - run: docker compose up --build --detach --wait api maintenance sidekiq publisher reporter
+      - run: bundle exec rspec e2e --format documentation
+      - if: failure()
+        run: docker compose logs --tail 200
