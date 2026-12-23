@@ -17,6 +17,7 @@ module ApiErrors
     "offers_one_for_the_cart" => "a version can have only one offer for the whole cart",
     "offers_pay_less_than_bought" => "pay_quantity must be less than buy_quantity",
     "offers_minimum_is_for_carts" => "min_subtotal is only for an offer for the whole cart",
+    "limits_only_units_have_rows" => "with the strategy rows there can be up to 100,000 units",
     "limits_one_of_each" => "each product can have only one limit of units"
   }.freeze
 

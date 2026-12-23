@@ -4,7 +4,7 @@ A Rails promotions engine that finds the best discount for a cart and never exce
 heavy concurrency.
 
 **Work in progress.** So far it has campaigns, and an API that prices a cart and reserves its promotions, reports and a screen.
-Load tests and monitoring come next.
+Monitoring comes next.
 
 ## Run it with Docker
 
@@ -103,6 +103,9 @@ every unit, budget and coupon for 10 minutes, or [nothing at all](docs/adr/0006-
 | The connection drops in the middle                    | Nothing is left behind                                            |
 | Nobody pays in 10 minutes                             | Everything goes back, once, even with many processes expiring     |
 
+Units can be counted by two strategies, and both pass the same tests. One is a counter. The other has a row for each unit,
+so customers do not wait for each other. [ADR 9](docs/adr/0009-two-ways-to-count-units.md) compares them.
+
 [These tests](spec/redemptions/concurrency_spec.rb) and [these](spec/requests/expiration_spec.rb) use up to 25 connections at once.
 
 ## Events and reports
@@ -137,6 +140,18 @@ same transaction. If Kafka is down, purchases go on and the events wait. If an e
 
 To run them, set `HOLD_SECONDS=15`, start the containers and use `bundle exec rspec e2e`. They need Chrome.
 
+## Under load
+
+On a computer with 4 virtual cores, which also ran the load test and the databases:
+
+| Test                                             | Result                                                 |
+| ------------------------------------------------ | ------------------------------------------------------ |
+| 300 quotes per second, with 1,000 campaigns      | 95% within 14 ms                                       |
+| 100 reservations per second of the same product  | 95% within 21 ms                                       |
+| 49,379 requests for 1,000 units in 100 seconds   | Exactly 1,000 reserved, and 95% answered within 1.5 s  |
+
+[How it was measured](docs/load-test.md), including what was slow at first.
+
 ## Decisions
 
 1. [One application, in modules](docs/adr/0001-one-application-in-modules.md)
@@ -147,3 +162,4 @@ To run them, set `HOLD_SECONDS=15`, start the containers and use `bundle exec rs
 6. [How a reservation counts](docs/adr/0006-how-a-reservation-counts.md)
 7. [What is left to do is in the database](docs/adr/0007-background-work-is-in-the-database.md)
 8. [Events go through an outbox](docs/adr/0008-events-through-an-outbox.md)
+9. [Two ways to count units](docs/adr/0009-two-ways-to-count-units.md)

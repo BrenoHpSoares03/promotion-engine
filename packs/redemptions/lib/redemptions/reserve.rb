@@ -35,22 +35,23 @@ module Redemptions
       if quote.total != @total
         raise Refused.new(:price_changed, "The total is no longer the one that the customer saw", quote:)
       end
-      usages = LimitCounters.usages(quote.uses, @customer_ref)
+      usages = Limits.usages(quote.uses, @customer_ref)
+      Limits.refuse_if_sold_out(usages)
 
       Redemption.transaction do
         id = insert_redemption(quote) or next
         CouponClaims.claim(id, quote.coupon) if quote.coupon&.single_use
         Announce.call("reserved", [ id ])
         # Last, because this is what other customers wait for.
-        LimitCounters.take(id, usages)
+        Limits.take(id, usages)
         Result.new(redemption: Redemption.find(id), replayed: false)
       end
     end
 
     # Never from the cache, because this price is a promise.
     def current_quote
-      running = Campaigns::Running.from_database(@store_id, @currency)
       lookup = Campaigns::CouponLookup.call(store_id: @store_id, code: @coupon_code, customer_ref: @customer_ref)
+      running = Campaigns::Running.for_cart(@store_id, @currency, @cart, coupon: lookup[:coupon])
       Campaigns::CartQuote.new(@cart, running:, currency: @currency, **lookup)
     end
 

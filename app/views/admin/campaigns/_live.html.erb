@@ -4,10 +4,9 @@
 <% end %>
 <div class="limits">
   <% @campaign.limits.each do |limit| %>
-    <% left = limit.max - limit.reserved - limit.confirmed %>
     <div class="limit">
       <h3><%= AdminHelper::LIMITS.fetch(limit.kind) %><%= " of #{limit.sku}" if limit.sku %></h3>
-      <p class="left"><strong><%= limit_amount(limit, left, @campaign.currency) %></strong> left of <%= limit_amount(limit, limit.max, @campaign.currency) %></p>
+      <p class="left"><strong><%= limit_amount(limit, limit.left, @campaign.currency) %></strong> left of <%= limit_amount(limit, limit.max, @campaign.currency) %></p>
       <svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
         <rect class="free" width="100" height="4" />
         <rect class="held" width="<%= 100.0 * (limit.confirmed + limit.reserved) / limit.max %>" height="4" />
