@@ -35,13 +35,16 @@ case "${1:-}" in
     start_postgres
     # May lose anything at any time, so it keeps nothing on disk.
     start_redis cache --save "" --maxmemory 64mb --maxmemory-policy allkeys-lru
+    # Holds jobs, so it writes them to disk and refuses new ones instead of throwing any away.
+    start_redis queue --appendonly yes --appendfilename queue.aof --maxmemory 64mb --maxmemory-policy noeviction
     ;;
   stop)
     redis cache shutdown nosave || true
+    redis queue shutdown || true
     pg_ctl stop --pgdata "$data" --mode fast
     ;;
   status)
-    echo "redis cache: $(redis cache ping || echo down)"
+    for name in cache queue; do echo "redis $name: $(redis "$name" ping || echo down)"; done
     pg_ctl status --pgdata "$data"
     ;;
   *) echo "Usage: bin/services start|stop|status" >&2; exit 64 ;;

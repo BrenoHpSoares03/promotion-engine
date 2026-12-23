@@ -142,6 +142,24 @@ CREATE TABLE public.campaigns (
 
 
 --
+-- Name: coupon_batches; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.coupon_batches (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    campaign_id uuid NOT NULL,
+    store_id uuid NOT NULL,
+    quantity integer NOT NULL,
+    created integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT coupon_batches_created_check CHECK ((created >= 0)),
+    CONSTRAINT coupon_batches_not_exceeded CHECK ((created <= quantity)),
+    CONSTRAINT coupon_batches_quantity_check CHECK (((quantity >= 1) AND (quantity <= 1000000)))
+);
+
+
+--
 -- Name: coupon_claims; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -164,6 +182,7 @@ CREATE TABLE public.coupons (
     code text NOT NULL,
     single_use boolean NOT NULL,
     disabled_at timestamp with time zone,
+    batch_id uuid,
     CONSTRAINT coupons_code_check CHECK ((code ~ '^[A-Z0-9-]{4,40}$'::text))
 );
 
@@ -326,6 +345,14 @@ ALTER TABLE ONLY public.campaigns
 
 
 --
+-- Name: coupon_batches coupon_batches_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coupon_batches
+    ADD CONSTRAINT coupon_batches_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: coupon_claims coupon_claims_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -443,6 +470,13 @@ CREATE INDEX campaigns_by_store ON public.campaigns USING btree (store_id);
 
 
 --
+-- Name: coupon_batches_unfinished; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX coupon_batches_unfinished ON public.coupon_batches USING btree (updated_at) WHERE (created < quantity);
+
+
+--
 -- Name: coupon_claims_by_redemption; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -454,6 +488,13 @@ CREATE INDEX coupon_claims_by_redemption ON public.coupon_claims USING btree (re
 --
 
 CREATE UNIQUE INDEX coupon_claims_one_active ON public.coupon_claims USING btree (coupon_id) WHERE (released_at IS NULL);
+
+
+--
+-- Name: coupons_by_batch; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX coupons_by_batch ON public.coupons USING btree (batch_id, id) WHERE (batch_id IS NOT NULL);
 
 
 --
@@ -543,6 +584,14 @@ ALTER TABLE ONLY public.campaigns
 
 
 --
+-- Name: coupon_batches coupon_batches_campaign_id_store_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coupon_batches
+    ADD CONSTRAINT coupon_batches_campaign_id_store_id_fkey FOREIGN KEY (campaign_id, store_id) REFERENCES public.campaigns(id, store_id);
+
+
+--
 -- Name: coupon_claims coupon_claims_coupon_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -556,6 +605,14 @@ ALTER TABLE ONLY public.coupon_claims
 
 ALTER TABLE ONLY public.coupon_claims
     ADD CONSTRAINT coupon_claims_redemption_id_fkey FOREIGN KEY (redemption_id) REFERENCES public.redemptions(id);
+
+
+--
+-- Name: coupons coupons_batch_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coupons
+    ADD CONSTRAINT coupons_batch_id_fkey FOREIGN KEY (batch_id) REFERENCES public.coupon_batches(id);
 
 
 --
@@ -613,6 +670,7 @@ ALTER TABLE ONLY public.redemptions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261224010000'),
 ('20261223230000'),
 ('20261223210100'),
 ('20261223210000');

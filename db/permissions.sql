@@ -15,6 +15,7 @@ GRANT SELECT, INSERT, UPDATE (name, max_uses_per_customer) ON campaigns TO promo
 -- Triggers refuse changes to versions that were already published.
 GRANT SELECT, INSERT, UPDATE, DELETE ON campaign_versions, offers TO promotion_app;
 GRANT SELECT, INSERT, UPDATE (max, reserved, confirmed) ON limits TO promotion_app;
+GRANT SELECT, INSERT, UPDATE (created, updated_at) ON coupon_batches TO promotion_app;
 GRANT SELECT, INSERT, UPDATE (disabled_at) ON coupons TO promotion_app;
 GRANT SELECT, INSERT, UPDATE (status, settled_at) ON redemptions TO promotion_app;
 GRANT SELECT, INSERT ON limit_usages TO promotion_app;

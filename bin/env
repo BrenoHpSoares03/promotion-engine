@@ -13,5 +13,6 @@ export BUNDLE_PATH="$PROMOTION_HOME/gems"
 # The servers have no network port, only sockets in a private folder.
 export PGHOST="$PROMOTION_HOME/run" PGPORT=5432 PGUSER=promotion
 export CACHE_REDIS_URL="unix://$PROMOTION_HOME/run/cache.sock"
+export QUEUE_REDIS_URL="unix://$PROMOTION_HOME/run/queue.sock"
 export PATH="$PROMOTION_HOME/tools/bin:$PATH"
 exec "$@"
