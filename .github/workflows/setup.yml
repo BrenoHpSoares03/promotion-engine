@@ -1,0 +1,21 @@
+name: Setup without Docker
+
+# Slower than the main checks, so it only runs when something that it covers changes.
+on:
+  pull_request:
+    paths: [bin/**, dev/**, db/**, Gemfile.lock, .ruby-version, .github/workflows/setup.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bin/setup
+      # Running the migrations has to give the schema that was committed.
+      - run: git diff --exit-code db/structure.sql
+      - run: bin/env bundle exec rspec
+      - run: bin/services stop

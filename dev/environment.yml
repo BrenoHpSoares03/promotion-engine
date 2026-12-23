@@ -1,0 +1,12 @@
+# The tools that bin/setup installs, for machines without Docker or administrator access.
+channels: [conda-forge]
+dependencies:
+  - ruby=4.0.10
+  - postgresql=18
+  # To compile gems that have no ready-made binary.
+  - cxx-compiler
+  - make
+  - pkg-config
+  - openssl
+  - yaml
+  - zlib
