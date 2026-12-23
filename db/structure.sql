@@ -478,6 +478,13 @@ CREATE INDEX offers_by_version ON public.offers USING btree (campaign_version_id
 
 
 --
+-- Name: offers_one_for_the_cart; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX offers_one_for_the_cart ON public.offers USING btree (campaign_version_id) WHERE ((sku IS NULL) AND (category IS NULL));
+
+
+--
 -- Name: redemptions_to_expire; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -606,6 +613,7 @@ ALTER TABLE ONLY public.redemptions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261223230000'),
 ('20261223210100'),
 ('20261223210000');
 

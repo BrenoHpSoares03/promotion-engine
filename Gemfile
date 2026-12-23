@@ -2,9 +2,11 @@ source "https://rubygems.org"
 
 ruby file: ".ruby-version"
 
+gem "json_schemer", "~> 2.4"
 gem "pg", "~> 1.7"
 gem "puma", "~> 8.0"
 gem "rails", "~> 8.1.4"
+gem "redis", "~> 5.4"
 
 group :development, :test do
   gem "brakeman", require: false

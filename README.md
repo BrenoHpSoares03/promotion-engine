@@ -3,8 +3,8 @@
 A Rails promotions engine that finds the best discount for a cart and never exceeds a promotion's limits, even under
 heavy concurrency.
 
-**Work in progress.** So far it has the discount calculation and a database that enforces the limits by itself. The API and
-the screen come next.
+**Work in progress.** So far it has campaigns, an API that prices a cart, and a database that enforces the limits by itself.
+Reservations and the screen come next.
 
 ## Run it without Docker
 
@@ -18,11 +18,22 @@ bin/env bundle exec rspec
 
 The first tests cover the discount calculation, which needs neither Rails nor the database.
 
-`bin/setup` puts Ruby, PostgreSQL and the gems in `~/.local/share/promotion-engine`, about 2 GB, and starts a PostgreSQL
-that only your user can reach. `bin/env` runs a command with those tools. `bin/services stop` stops the database.
+`bin/setup` puts Ruby, PostgreSQL, Redis and the gems in `~/.local/share/promotion-engine`, about 2 GB, and starts servers
+that only your user can reach. `bin/env` runs a command with those tools. `bin/services stop` stops the servers.
 
-With your own Ruby and PostgreSQL 18, set `PGHOST` and `PGUSER` and run `bundle install`, `bin/rails db:prepare` and
+With your own Ruby, PostgreSQL 18 and Redis 8, set `PGHOST`, `PGUSER` and `CACHE_REDIS_URL`, and run `bundle install`, `bin/rails db:prepare` and
 `bundle exec rspec`. That user has to be allowed to create databases and roles.
+
+## Use the API
+
+```sh
+key=$(bin/env bin/rails "stores:create[My shop]")
+bin/env bin/rails server
+curl localhost:3000/v1/quotes -H "Authorization: Bearer $key" -H "Content-Type: application/json" \
+  -d '{"currency": "USD", "lines": [{"sku": "shirt", "unit_price": 5000, "quantity": 2}]}'
+```
+
+[docs/openapi.yml](docs/openapi.yml) describes every request, and the application checks requests against that same file.
 
 ## How a cart is priced
 
@@ -41,6 +52,8 @@ This always gives the lowest total, [without trying every combination](docs/adr/
 - Amounts are whole cents, never floating point.
 - The coupon is divided between the products, and the parts add up to exactly the coupon.
 - The answer says why each offer or coupon was left out.
+- Without Redis, quotes come from PostgreSQL. Without PostgreSQL, they come from Redis and
+  [say that they are an estimate](docs/adr/0005-quotes-prefer-to-answer.md).
 - A new kind of discount is [a new class](packs/pricing/lib/pricing/flash_price.rb) with one method.
 
 ## What the database refuses
@@ -61,3 +74,4 @@ This always gives the lowest total, [without trying every combination](docs/adr/
 2. [PostgreSQL enforces the rules too](docs/adr/0002-rules-in-the-database-too.md)
 3. [Development without Docker](docs/adr/0003-development-without-docker.md)
 4. [The best offer for each product](docs/adr/0004-best-offer-per-product.md)
+5. [Quotes prefer to answer, reservations prefer to be right](docs/adr/0005-quotes-prefer-to-answer.md)

@@ -1,0 +1,189 @@
+openapi: 3.1.0
+info:
+  title: promotion-engine
+  version: "1"
+  description: >-
+    Prices a cart with the running promotions. Called by the server of a store, never by a browser, because the prices
+    come in the cart. Amounts are whole numbers in the smallest unit of the currency, such as cents.
+security: [{ storeKey: [] }]
+paths:
+  /v1/quotes:
+    post:
+      summary: Price a cart, without reserving anything
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Cart" } } } }
+      responses:
+        "200":
+          description: >-
+            The lowest price, with the offers that applied and the ones that did not. When estimate is true, the
+            database is down and the campaigns may have changed.
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/campaigns:
+    get:
+      summary: List the campaigns, newest first
+      parameters: [{ name: before, in: query, description: The id of the last campaign received, schema: { type: string } }]
+      responses: { "200": { description: Up to 50 campaigns }, default: { $ref: "#/components/responses/Problem" } }
+    post:
+      summary: Create a campaign with a draft version
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewCampaign" } } } }
+      responses: { "201": { description: The campaign }, default: { $ref: "#/components/responses/Problem" } }
+  /v1/campaigns/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Show a campaign with its versions and limits
+      responses: { "200": { description: The campaign }, default: { $ref: "#/components/responses/Problem" } }
+  /v1/campaigns/{id}/versions:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Add a draft version, the only way to change a published campaign
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CampaignVersion" } } } }
+      responses: { "201": { description: The campaign }, default: { $ref: "#/components/responses/Problem" } }
+  /v1/campaigns/{id}/publish:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Publish a draft version and retire the previous one
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Publication" } } } }
+      responses: { "200": { description: The campaign }, default: { $ref: "#/components/responses/Problem" } }
+  /v1/campaigns/{id}/retire:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: End a campaign now
+      responses: { "200": { description: The campaign }, default: { $ref: "#/components/responses/Problem" } }
+  /v1/campaigns/{id}/coupons:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Create a coupon that gives the cart offer of the campaign
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewCoupon" } } } }
+      responses: { "201": { description: The coupon }, default: { $ref: "#/components/responses/Problem" } }
+components:
+  securitySchemes:
+    storeKey: { type: http, scheme: bearer }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  responses:
+    Problem:
+      description: A problem document (RFC 9457), with a stable code
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title: { type: string }
+              status: { type: integer }
+              code: { type: string }
+              detail: { type: string }
+  schemas:
+    Amount: { type: integer, minimum: 0, maximum: 100000000000 }
+    Quantity: { type: integer, minimum: 1, maximum: 10000 }
+    Sku: { type: string, minLength: 1, maxLength: 100 }
+    Currency: { type: string, pattern: "^[A-Z]{3}$" }
+    CustomerRef:
+      type: string
+      minLength: 1
+      maxLength: 100
+      description: An identifier chosen by the store. Never a name, an email or a document.
+    Cart:
+      type: object
+      additionalProperties: false
+      required: [currency, lines]
+      dependentRequired: { coupon: [customer_ref] }
+      properties:
+        currency: { $ref: "#/components/schemas/Currency" }
+        customer_ref: { $ref: "#/components/schemas/CustomerRef" }
+        coupon: { type: string, minLength: 1, maxLength: 40 }
+        lines: { $ref: "#/components/schemas/Lines" }
+    Lines:
+      type: array
+      minItems: 1
+      maxItems: 200
+      description: One line for each product
+      items:
+        type: object
+        additionalProperties: false
+        required: [sku, unit_price, quantity]
+        properties:
+          sku: { $ref: "#/components/schemas/Sku" }
+          category: { $ref: "#/components/schemas/Sku" }
+          unit_price: { $ref: "#/components/schemas/Amount" }
+          quantity: { $ref: "#/components/schemas/Quantity" }
+    NewCampaign:
+      type: object
+      additionalProperties: false
+      required: [name, currency, version]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        currency: { $ref: "#/components/schemas/Currency" }
+        max_uses_per_customer: { type: integer, minimum: 1, maximum: 1000000 }
+        limits:
+          type: object
+          additionalProperties: false
+          properties:
+            uses: { type: integer, minimum: 1, maximum: 1000000000 }
+            budget: { type: integer, minimum: 1, maximum: 1000000000000 }
+            units:
+              type: array
+              maxItems: 100
+              items:
+                type: object
+                additionalProperties: false
+                required: [sku, max]
+                properties:
+                  sku: { $ref: "#/components/schemas/Sku" }
+                  max: { type: integer, minimum: 1, maximum: 1000000000 }
+        version: { $ref: "#/components/schemas/CampaignVersion" }
+    CampaignVersion:
+      type: object
+      additionalProperties: false
+      required: [starts_at, ends_at, offers]
+      properties:
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        offers:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { $ref: "#/components/schemas/Offer" }
+    Offer:
+      type: object
+      description: >-
+        For one product, one category or, without either, the whole cart. A cart offer needs a coupon, and a version has
+        at most one.
+      unevaluatedProperties: false
+      required: [kind]
+      not: { required: [sku, category] }
+      properties:
+        kind: { enum: [percent, amount_off, buy_x_pay_y, flash_price] }
+        sku: { $ref: "#/components/schemas/Sku" }
+        category: { $ref: "#/components/schemas/Sku" }
+        min_subtotal: { $ref: "#/components/schemas/Amount" }
+      allOf:
+        - if: { properties: { kind: { const: percent } } }
+          then:
+            required: [percent_bps]
+            properties:
+              percent_bps: { type: integer, minimum: 1, maximum: 10000, description: 1250 is 12.5% }
+        - if: { properties: { kind: { const: amount_off } } }
+          then:
+            required: [amount_off]
+            properties: { amount_off: { type: integer, minimum: 1, maximum: 100000000000 } }
+        - if: { properties: { kind: { const: buy_x_pay_y } } }
+          then:
+            required: [sku, buy_quantity, pay_quantity]
+            properties:
+              buy_quantity: { type: integer, minimum: 2, maximum: 100 }
+              pay_quantity: { type: integer, minimum: 1, maximum: 99 }
+        - if: { properties: { kind: { const: flash_price } } }
+          then:
+            required: [sku, price]
+            properties: { price: { $ref: "#/components/schemas/Amount" } }
+    Publication:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties: { version: { type: integer, minimum: 1, maximum: 1000000 } }
+    NewCoupon:
+      type: object
+      additionalProperties: false
+      required: [code, single_use]
+      properties:
+        code: { type: string, pattern: "^[A-Z0-9-]{4,40}$" }
+        single_use: { type: boolean, description: "False for a code that everyone shares, protected by the limits of the campaign" }

@@ -1,20 +1,48 @@
 #!/usr/bin/env bash
-# Starts and stops the local PostgreSQL: bin/services start|stop|status
+# Starts and stops the local PostgreSQL and Redis: bin/services start|stop|status
 set -euo pipefail
 
 if [ -z "${PROMOTION_ENV:-}" ]; then exec "$(dirname "$0")/env" "$0" "$@"; fi
 data="$PROMOTION_HOME/postgres"
+run="$PROMOTION_HOME/run"
+
+start_postgres() {
+  if pg_ctl status --pgdata "$data" >/dev/null 2>&1; then return; fi
+  [ -d "$data" ] || initdb --pgdata "$data" --username "$PGUSER" --auth trust --encoding UTF8 --locale C.UTF-8 >/dev/null
+  pg_ctl start --wait --pgdata "$data" --log "$PROMOTION_HOME/postgres.log" \
+    --options "-c listen_addresses='' -c unix_socket_directories='$PGHOST' -c unix_socket_permissions=0700" >/dev/null 2>&1 ||
+    { cat "$PROMOTION_HOME/postgres.log" >&2; exit 1; }
+}
+
+redis() { redis-cli -s "$run/$1.sock" "${@:2}" 2>/dev/null; }
+
+# start_redis NAME OPTIONS...
+start_redis() {
+  if redis "$1" ping >/dev/null; then return; fi
+  redis-server --port 0 --unixsocket "$run/$1.sock" --unixsocketperm 700 --daemonize yes --dir "$PROMOTION_HOME" \
+    --logfile "$PROMOTION_HOME/redis-$1.log" --pidfile "$run/$1.pid" "${@:2}" >/dev/null
+  for _ in $(seq 50); do
+    if redis "$1" ping >/dev/null; then return; fi
+    sleep 0.1
+  done
+  cat "$PROMOTION_HOME/redis-$1.log" >&2
+  exit 1
+}
 
 case "${1:-}" in
   start)
-    if pg_ctl status --pgdata "$data" >/dev/null 2>&1; then exit 0; fi
-    mkdir -p "$PGHOST" && chmod 700 "$PGHOST"
-    [ -d "$data" ] || initdb --pgdata "$data" --username "$PGUSER" --auth trust --encoding UTF8 --locale C.UTF-8 >/dev/null
-    pg_ctl start --wait --pgdata "$data" --log "$PROMOTION_HOME/postgres.log" \
-      --options "-c listen_addresses='' -c unix_socket_directories='$PGHOST' -c unix_socket_permissions=0700" >/dev/null 2>&1 ||
-      { cat "$PROMOTION_HOME/postgres.log" >&2; exit 1; }
+    mkdir -p "$run" && chmod 700 "$run"
+    start_postgres
+    # May lose anything at any time, so it keeps nothing on disk.
+    start_redis cache --save "" --maxmemory 64mb --maxmemory-policy allkeys-lru
     ;;
-  stop) pg_ctl stop --pgdata "$data" --mode fast ;;
-  status) pg_ctl status --pgdata "$data" ;;
+  stop)
+    redis cache shutdown nosave || true
+    pg_ctl stop --pgdata "$data" --mode fast
+    ;;
+  status)
+    echo "redis cache: $(redis cache ping || echo down)"
+    pg_ctl status --pgdata "$data"
+    ;;
   *) echo "Usage: bin/services start|stop|status" >&2; exit 64 ;;
 esac

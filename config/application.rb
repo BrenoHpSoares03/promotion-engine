@@ -15,6 +15,11 @@ module PromotionEngine
 
     # The Ruby format cannot describe triggers.
     config.active_record.schema_format = :sql
+    config.cache_store = :redis_cache_store, {
+      url: ENV.fetch("CACHE_REDIS_URL", "redis://127.0.0.1:6379/0"), namespace: "promotions:#{Rails.env}",
+      # The cache is an optimization, so a slow Redis has to be given up quickly.
+      connect_timeout: 0.2, read_timeout: 0.2, write_timeout: 0.2, reconnect_attempts: 0
+    }
     config.generators.orm :active_record, primary_key_type: :uuid
   end
 end

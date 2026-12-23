@@ -10,7 +10,8 @@ fi
 
 export PROMOTION_ENV=1
 export BUNDLE_PATH="$PROMOTION_HOME/gems"
-# The server has no network port, only a socket in a private folder.
+# The servers have no network port, only sockets in a private folder.
 export PGHOST="$PROMOTION_HOME/run" PGPORT=5432 PGUSER=promotion
+export CACHE_REDIS_URL="unix://$PROMOTION_HOME/run/cache.sock"
 export PATH="$PROMOTION_HOME/tools/bin:$PATH"
 exec "$@"

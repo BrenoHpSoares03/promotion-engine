@@ -1,29 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Two connections at once" do
-  # Each connection needs to see what the other one committed.
-  self.use_transactional_tests = false
-
-  after { run("TRUNCATE stores, campaigns, campaign_versions, offers, limits, coupons CASCADE") }
-
-  around do |example|
-    # Only the owner of the tables can do this, and only the tests need to.
-    run("ALTER TABLE redemptions DISABLE TRIGGER redemptions_kept; ALTER TABLE limit_usages DISABLE TRIGGER limit_usages_kept")
-    example.run
-  ensure
-    run("ALTER TABLE redemptions ENABLE TRIGGER redemptions_kept; ALTER TABLE limit_usages ENABLE TRIGGER limit_usages_kept")
-  end
-
-  def in_another_connection(&block)
-    Thread.new { ActiveRecord::Base.connection_pool.with_connection(&block) }.tap { it.report_on_exception = false }
-  end
-
-  def wait_until_blocked
-    Timeout.timeout(5) do
-      sleep 0.01 until run("SELECT FROM pg_locks WHERE NOT granted").any?
-    end
-  end
-
+RSpec.describe "Two connections at once", :committed do
   it "cannot add an offer to a version that is being published" do
     version_id = create_version
     late_offer = nil
