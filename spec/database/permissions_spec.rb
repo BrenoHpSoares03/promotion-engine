@@ -1,3 +1,5 @@
+require "rails_helper"
+
 RSpec.describe "Permissions of the application" do
   def as_the_application(sql)
     attempt do
