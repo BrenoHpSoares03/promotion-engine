@@ -17,6 +17,36 @@ paths:
             The lowest price, with the offers that applied and the ones that did not. When estimate is true, the
             database is down and the campaigns may have changed.
         default: { $ref: "#/components/responses/Problem" }
+  /v1/redemptions:
+    post:
+      summary: Reserve everything that a cart uses, for 10 minutes
+      description: >-
+        Calculates the price again and refuses if it is not the total sent. Repeating a request with the same key returns
+        the first answer. A refusal is not kept, so the same key can try again.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewRedemption" } } } }
+      responses:
+        "201": { description: The redemption }
+        "200": { description: "The redemption of an earlier request with the same key, with the header Idempotent-Replayed" }
+        "409":
+          description: "price_changed, with the new quote; sold_out, with the limits that were reached; or coupon_used"
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/redemptions/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Show a redemption
+      responses: { "200": { description: The redemption }, default: { $ref: "#/components/responses/Problem" } }
+  /v1/redemptions/{id}/confirm:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Confirm after the payment. An expired one is reserved again if there is still room
+      responses: { "200": { description: The redemption }, default: { $ref: "#/components/responses/Problem" } }
+  /v1/redemptions/{id}/release:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Give back everything that was reserved
+      responses: { "200": { description: The redemption }, default: { $ref: "#/components/responses/Problem" } }
   /v1/campaigns:
     get:
       summary: List the campaigns, newest first
@@ -90,6 +120,16 @@ components:
         currency: { $ref: "#/components/schemas/Currency" }
         customer_ref: { $ref: "#/components/schemas/CustomerRef" }
         coupon: { type: string, minLength: 1, maxLength: 40 }
+        lines: { $ref: "#/components/schemas/Lines" }
+    NewRedemption:
+      type: object
+      additionalProperties: false
+      required: [currency, customer_ref, total, lines]
+      properties:
+        currency: { $ref: "#/components/schemas/Currency" }
+        customer_ref: { $ref: "#/components/schemas/CustomerRef" }
+        coupon: { type: string, minLength: 1, maxLength: 40 }
+        total: { type: integer, minimum: 0, description: The total that the customer saw }
         lines: { $ref: "#/components/schemas/Lines" }
     Lines:
       type: array

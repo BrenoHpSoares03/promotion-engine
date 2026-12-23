@@ -3,3 +3,4 @@ dependencies:
   - packs/campaigns
   - packs/platform
   - packs/pricing
+  - packs/redemptions
