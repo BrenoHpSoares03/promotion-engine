@@ -1,3 +1,5 @@
 enforce_dependencies: true
 dependencies:
+  - packs/campaigns
+  - packs/platform
   - packs/pricing

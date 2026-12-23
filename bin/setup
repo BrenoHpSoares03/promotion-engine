@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs Ruby and PostgreSQL in a folder of your own, and prepares the databases. Needs no Docker and no
+# Installs Ruby, PostgreSQL and Redis in a folder of your own, and prepares the databases. Needs no Docker and no
 # administrator access. Safe to run again.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -9,7 +9,7 @@ version=2.10.0-1
 checksum=73ffc9f5294c552c6abf3c647a014e3076a19e6dccd01286302e923a1cba9d1d
 
 if [ "$(uname -sm)" != "Linux x86_64" ]; then
-  echo "bin/setup supports Linux on x86_64. Elsewhere, install Ruby $(cat .ruby-version) and PostgreSQL 18 yourself." >&2
+  echo "bin/setup supports Linux on x86_64. Elsewhere, install Ruby $(cat .ruby-version), PostgreSQL 18 and Redis 8 yourself." >&2
   exit 1
 fi
 
@@ -25,7 +25,7 @@ fi
 export MAMBA_ROOT_PREFIX="$PROMOTION_HOME/packages"
 if ! cmp --silent dev/environment.yml "$PROMOTION_HOME/installed.yml"; then
   action=create
-  [ ! -d "$PROMOTION_HOME/tools/conda-meta" ] || action=update
+  [ ! -d "$PROMOTION_HOME/tools/conda-meta" ] || action=install
   "$PROMOTION_HOME/micromamba" "$action" --yes --quiet --prefix "$PROMOTION_HOME/tools" --file dev/environment.yml
   cp dev/environment.yml "$PROMOTION_HOME/installed.yml"
 fi
