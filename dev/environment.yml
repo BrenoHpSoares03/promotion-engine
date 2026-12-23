@@ -4,6 +4,8 @@ dependencies:
   - ruby=4.0.10
   - postgresql=18
   - redis-server=8
+  # For Kafka, which bin/setup downloads from Apache.
+  - openjdk=21
   # To compile gems that have no ready-made binary.
   - cxx-compiler
   - make

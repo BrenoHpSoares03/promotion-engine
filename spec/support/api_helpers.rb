@@ -8,6 +8,8 @@ module ApiHelpers
   end
 
   def get_json(path, key: store.last)
+    # Outside the tests, each request starts with an empty one.
+    ActiveRecord::Base.connection_pool.clear_query_cache
     get path, headers: { "Authorization" => "Bearer #{key}" }
     answer
   end

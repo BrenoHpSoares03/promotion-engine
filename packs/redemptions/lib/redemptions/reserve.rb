@@ -40,6 +40,7 @@ module Redemptions
       Redemption.transaction do
         id = insert_redemption(quote) or next
         CouponClaims.claim(id, quote.coupon) if quote.coupon&.single_use
+        Announce.call("reserved", [ id ])
         # Last, because this is what other customers wait for.
         LimitCounters.take(id, usages)
         Result.new(redemption: Redemption.find(id), replayed: false)
@@ -59,6 +60,7 @@ module Redemptions
         [ {
           store_id: @store_id, idempotency_key: @idempotency_key, request_hash:, customer_ref: @customer_ref,
           currency: @currency, cart: @cart.lines.map(&:to_h), explanation: quote.as_json,
+          uses: quote.uses.map(&:to_h),
           subtotal: quote.subtotal, discount: quote.discount, total: quote.total,
           expires_at: Redemption::HELD_FOR.from_now
         } ],

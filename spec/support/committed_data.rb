@@ -7,7 +7,7 @@ RSpec.shared_context "with committed data" do
     run(<<~SQL)
       ALTER TABLE redemptions DISABLE TRIGGER redemptions_kept;
       ALTER TABLE limit_usages DISABLE TRIGGER limit_usages_kept;
-      TRUNCATE stores CASCADE;
+      TRUNCATE stores, outbox_events, consumed_events, campaign_stats CASCADE;
       ALTER TABLE redemptions ENABLE TRIGGER redemptions_kept;
       ALTER TABLE limit_usages ENABLE TRIGGER limit_usages_kept;
     SQL

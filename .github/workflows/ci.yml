@@ -34,6 +34,9 @@ jobs:
       queue:
         image: redis:8-alpine
         ports: ["6380:6379"]
+      kafka:
+        image: apache/kafka:4.1.1
+        ports: ["9092:9092"]
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1

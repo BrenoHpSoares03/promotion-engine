@@ -40,7 +40,10 @@ module Redemptions
       Redemption.transaction do
         redemption = Redemption.lock.find_by!(store_id: @store_id, id: @id)
         status = yield redemption
-        redemption.update!(status:, settled_at: Time.current) unless redemption.status == status
+        unless redemption.status == status
+          redemption.update!(status:, settled_at: Time.current)
+          Announce.call(status, [ redemption.id ])
+        end
         redemption
       end
     end
