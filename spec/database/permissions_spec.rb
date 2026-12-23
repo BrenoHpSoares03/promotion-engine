@@ -26,6 +26,7 @@ RSpec.describe "Permissions" do
     ],
     "promotion_worker" => [ "UPDATE limits SET max = 1000000", "INSERT INTO campaigns DEFAULT VALUES", "SELECT * FROM stores" ],
     "promotion_publisher" => [ "UPDATE outbox_events SET data = '{}'", "DELETE FROM outbox_events", "SELECT * FROM redemptions" ],
+    "promotion_monitor" => [ "UPDATE limits SET reserved = 0", "SELECT * FROM stores" ],
     "promotion_reporter" => [ "DELETE FROM consumed_events", "SELECT * FROM coupons" ]
   }.each do |role, statements|
     statements.each do |sql|

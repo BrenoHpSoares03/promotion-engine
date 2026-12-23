@@ -4,7 +4,8 @@ DO $$
 DECLARE
   name text;
 BEGIN
-  FOREACH name IN ARRAY ARRAY['promotion_api', 'promotion_worker', 'promotion_publisher', 'promotion_reporter'] LOOP
+  FOREACH name IN ARRAY ARRAY['promotion_api', 'promotion_worker', 'promotion_publisher', 'promotion_reporter',
+                            'promotion_monitor'] LOOP
     IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = name) THEN
       EXECUTE format('CREATE ROLE %I NOLOGIN', name);
     END IF;
@@ -42,3 +43,6 @@ GRANT SELECT, UPDATE (published_at) ON outbox_events TO promotion_publisher;
 
 GRANT SELECT, INSERT ON consumed_events TO promotion_reporter;
 GRANT SELECT, INSERT, UPDATE ON campaign_stats TO promotion_reporter;
+
+GRANT SELECT ON limits, limit_units, limit_usages, redemptions, campaigns, campaign_versions, outbox_events, consumed_events
+  TO promotion_monitor;

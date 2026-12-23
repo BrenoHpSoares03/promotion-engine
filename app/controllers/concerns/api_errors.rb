@@ -46,6 +46,7 @@ module ApiErrors
   private
 
   def problem(status, code, detail, **extra)
+    Metrics::PROBLEMS.increment(labels: { code: })
     title = Rack::Utils::HTTP_STATUS_CODES.fetch(status)
     render json: { title:, status:, code:, detail:, **extra }, status:, content_type: "application/problem+json"
   end

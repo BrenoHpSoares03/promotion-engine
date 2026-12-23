@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: api
+    static_configs: [{ targets: [api:9464] }]
+  - job_name: monitor
+    static_configs: [{ targets: [monitor:9464] }]

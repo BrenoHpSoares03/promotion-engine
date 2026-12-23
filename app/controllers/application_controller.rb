@@ -4,6 +4,7 @@ class ApplicationController < ActionController::API
   # The body is checked exactly as it arrived.
   wrap_parameters false
 
+  before_action { Current.request_id = request.request_id }
   before_action :authenticate
 
   private
@@ -13,6 +14,7 @@ class ApplicationController < ActionController::API
   def authenticate
     api_key = request.authorization.to_s[/\ABearer (\S+)\z/, 1]
     @store_id = Campaigns::Store.id_for_key(api_key) if api_key
+    Current.store_id = store_id
     problem(401, "unauthorized", "Send the store's key as a bearer token") unless store_id
   end
 
