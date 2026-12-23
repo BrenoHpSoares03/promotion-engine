@@ -9,6 +9,10 @@ Rails.application.routes.draw do
       end
       resources :versions, only: :create
       resources :coupons, only: :create
+      resources :coupon_batches, only: :create
+    end
+    resources :coupon_batches, only: :show do
+      get :coupons, on: :member
     end
     resources :quotes, only: :create
     resources :redemptions, only: %i[show create] do

@@ -7,6 +7,7 @@ gem "pg", "~> 1.7"
 gem "puma", "~> 8.0"
 gem "rails", "~> 8.1.4"
 gem "redis", "~> 5.4"
+gem "sidekiq", "~> 8.1"
 
 group :development, :test do
   gem "brakeman", require: false

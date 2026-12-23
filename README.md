@@ -3,8 +3,8 @@
 A Rails promotions engine that finds the best discount for a cart and never exceeds a promotion's limits, even under
 heavy concurrency.
 
-**Work in progress.** So far it has campaigns, and an API that prices a cart and reserves its promotions. Expiring reservations,
-events and the screen come next.
+**Work in progress.** So far it has campaigns, and an API that prices a cart and reserves its promotions. Events and the screen come
+next.
 
 ## Run it without Docker
 
@@ -34,6 +34,13 @@ curl localhost:3000/v1/quotes -H "Authorization: Bearer $key" -H "Content-Type: 
 ```
 
 [docs/openapi.yml](docs/openapi.yml) describes every request, and the application checks requests against that same file.
+
+Two more processes do the work in the background:
+
+```sh
+bin/env bin/rails processes:maintenance   # expires reservations, and resumes stopped batches
+bin/env bundle exec sidekiq               # creates coupons in batches
+```
 
 ## How a cart is priced
 
@@ -71,8 +78,9 @@ every unit, budget and coupon for 10 minutes, or [nothing at all](docs/adr/0006-
 | The price changed since the quote                     | Refused, with the new price                                       |
 | The payment arrives after the reservation expired     | Confirmed if there is still room                                  |
 | The connection drops in the middle                    | Nothing is left behind                                            |
+| Nobody pays in 10 minutes                             | Everything goes back, once, even with many processes expiring     |
 
-[These tests](spec/redemptions/concurrency_spec.rb) use up to 25 connections at once.
+[These tests](spec/redemptions/concurrency_spec.rb) and [these](spec/requests/expiration_spec.rb) use up to 25 connections at once.
 
 ## What the database refuses
 
@@ -94,3 +102,4 @@ every unit, budget and coupon for 10 minutes, or [nothing at all](docs/adr/0006-
 4. [The best offer for each product](docs/adr/0004-best-offer-per-product.md)
 5. [Quotes prefer to answer, reservations prefer to be right](docs/adr/0005-quotes-prefer-to-answer.md)
 6. [How a reservation counts](docs/adr/0006-how-a-reservation-counts.md)
+7. [What is left to do is in the database](docs/adr/0007-background-work-is-in-the-database.md)

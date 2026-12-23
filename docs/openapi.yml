@@ -84,6 +84,24 @@ paths:
       summary: Create a coupon that gives the cart offer of the campaign
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewCoupon" } } } }
       responses: { "201": { description: The coupon }, default: { $ref: "#/components/responses/Problem" } }
+  /v1/campaigns/{id}/coupon_batches:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      summary: Create up to a million single-use coupons, in the background
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewCouponBatch" } } } }
+      responses: { "202": { description: The batch }, default: { $ref: "#/components/responses/Problem" } }
+  /v1/coupon_batches/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Show how many coupons of a batch are ready
+      responses: { "200": { description: The batch }, default: { $ref: "#/components/responses/Problem" } }
+  /v1/coupon_batches/{id}/coupons:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+      - { name: after, in: query, description: The value of next in the previous page, schema: { type: string } }
+    get:
+      summary: List the codes of a batch, 1,000 at a time
+      responses: { "200": { description: The codes }, default: { $ref: "#/components/responses/Problem" } }
 components:
   securitySchemes:
     storeKey: { type: http, scheme: bearer }
@@ -220,6 +238,11 @@ components:
       additionalProperties: false
       required: [version]
       properties: { version: { type: integer, minimum: 1, maximum: 1000000 } }
+    NewCouponBatch:
+      type: object
+      additionalProperties: false
+      required: [quantity]
+      properties: { quantity: { type: integer, minimum: 1, maximum: 1000000 } }
     NewCoupon:
       type: object
       additionalProperties: false

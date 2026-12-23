@@ -31,6 +31,9 @@ jobs:
       redis:
         image: redis:8-alpine
         ports: ["6379:6379"]
+      queue:
+        image: redis:8-alpine
+        ports: ["6380:6379"]
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
