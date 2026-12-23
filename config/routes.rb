@@ -1,5 +1,6 @@
 Rails.application.routes.draw do
   get "health/live" => "rails/health#show"
+  get "health/ready" => "health#ready"
 
   root to: redirect("/admin/campaigns")
 

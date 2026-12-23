@@ -14,6 +14,11 @@ gem "sidekiq", "~> 8.1"
 gem "stimulus-rails", "~> 1.3"
 gem "turbo-rails", "~> 2.0"
 
+group :e2e do
+  gem "capybara", require: false
+  gem "cuprite", require: false
+end
+
 group :development, :test do
   gem "brakeman", require: false
   gem "bundler-audit", require: false

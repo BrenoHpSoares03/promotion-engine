@@ -15,7 +15,7 @@ directly, and selling more than a promotion allows costs real money.
   in while the version is being published.
 - A redemption can only change its status, and only along the allowed paths. An expired one can still be confirmed,
   because a payment may arrive late. The limits then have to be taken again.
-- The application uses the role `promotion_app`, and the tables belong to another one. `db/permissions.sql` lists all that
+- The application uses the role `promotion_api`, and the tables belong to another one. `db/permissions.sql` lists all that
   the role may do, and is applied after every migration.
 - The schema is kept as SQL, because the Ruby format cannot describe triggers.
 
