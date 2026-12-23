@@ -1,0 +1,44 @@
+<% content_for :title, "New campaign" %>
+<h1>New campaign</h1>
+<%= render "admin/problems", form: @form %>
+<%= form_with model: @form, scope: :campaign, url: admin_campaigns_path do |f| %>
+  <fieldset>
+    <legend>What and when</legend>
+    <div class="fields">
+      <div><%= f.label :name %><%= f.text_field :name, required: true, maxlength: 200 %></div>
+      <div><%= f.label :store_id, "Store" %><%= f.collection_select :store_id, Campaigns::Store.order(:name), :id, :name %></div>
+      <div><%= f.label :currency %><%= f.text_field :currency, required: true, maxlength: 3, pattern: "[A-Z]{3}", title: "Three capital letters, such as USD" %></div>
+      <div><%= f.label :starts_at, "Starts at (UTC)" %><%= f.datetime_field :starts_at, required: true %></div>
+      <div><%= f.label :ends_at, "Ends at (UTC)" %><%= f.datetime_field :ends_at, required: true %></div>
+    </div>
+  </fieldset>
+
+  <fieldset data-controller="offer">
+    <legend>Offer</legend>
+    <p>Fill in a product or a category. Leave both empty for a coupon that applies to the whole cart.</p>
+    <div class="fields">
+      <div><%= f.label :kind %><%= f.select :kind, CampaignForm::KINDS.invert, {}, data: { offer_target: "kind", action: "offer#show" } %></div>
+      <div data-offer-target="field" data-kinds="percent"><%= f.label :percent, "Percentage" %><%= f.text_field :percent, inputmode: "decimal", placeholder: "12.5" %></div>
+      <div data-offer-target="field" data-kinds="amount_off"><%= f.label :amount_off, "Amount off" %><%= f.text_field :amount_off, inputmode: "decimal", placeholder: "15.00" %></div>
+      <div data-offer-target="field" data-kinds="buy_x_pay_y"><%= f.label :buy_quantity, "Buy" %><%= f.text_field :buy_quantity, inputmode: "numeric", placeholder: "3" %></div>
+      <div data-offer-target="field" data-kinds="buy_x_pay_y"><%= f.label :pay_quantity, "Pay for" %><%= f.text_field :pay_quantity, inputmode: "numeric", placeholder: "2" %></div>
+      <div data-offer-target="field" data-kinds="flash_price"><%= f.label :price, "Price of each unit" %><%= f.text_field :price, inputmode: "decimal", placeholder: "150.00" %></div>
+      <div><%= f.label :sku, "Product code" %><%= f.text_field :sku, maxlength: 100 %></div>
+      <div data-offer-target="field" data-kinds="percent amount_off"><%= f.label :category %><%= f.text_field :category, maxlength: 100 %></div>
+      <div data-offer-target="field" data-kinds="percent amount_off"><%= f.label :coupon, "Coupon code" %><%= f.text_field :coupon, maxlength: 40 %></div>
+      <div data-offer-target="field" data-kinds="percent amount_off"><%= f.label :min_subtotal, "Smallest cart for the coupon" %><%= f.text_field :min_subtotal, inputmode: "decimal" %></div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Limits</legend>
+    <p>Leave a field empty for no limit.</p>
+    <div class="fields">
+      <div><%= f.label :units, "Units of the product" %><%= f.text_field :units, inputmode: "numeric" %></div>
+      <div><%= f.label :uses, "Uses" %><%= f.text_field :uses, inputmode: "numeric" %></div>
+      <div><%= f.label :max_uses_per_customer, "Uses for each customer" %><%= f.text_field :max_uses_per_customer, inputmode: "numeric" %></div>
+      <div><%= f.label :budget, "Total discount" %><%= f.text_field :budget, inputmode: "decimal" %></div>
+    </div>
+  </fieldset>
+  <%= f.submit "Create draft", class: "button" %>
+<% end %>

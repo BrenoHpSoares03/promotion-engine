@@ -1,0 +1,30 @@
+<% content_for :title, @campaign.name %>
+<% status = campaign_status(@campaign) %>
+<div class="heading">
+  <h1><%= @campaign.name %> <span class="status <%= status.downcase %>"><%= status %></span></h1>
+  <% if @campaign.versions.any? { it.status == "published" } %>
+    <%= button_to "End campaign", retire_admin_campaign_path(@campaign), class: "button quiet", form: { data: { turbo_confirm: "End this campaign now? It cannot be started again without a new version." } } %>
+  <% end %>
+</div>
+
+<%= turbo_frame_tag "live", src: live_admin_campaign_path(@campaign), refresh: "morph", data: { controller: "refresh" } do %>
+  <%= render "live" %>
+<% end %>
+
+<h2>Versions</h2>
+<% @campaign.versions.reverse_each do |version| %>
+  <section class="version">
+    <div class="heading">
+      <h3>Version <%= version.number %>, <%= version.status %></h3>
+      <% if version.status == "draft" %>
+        <%= button_to "Publish", publish_admin_campaign_path(@campaign), params: { version: version.number }, class: "button" %>
+      <% end %>
+    </div>
+    <p>From <%= version.starts_at.to_fs(:long) %> to <%= version.ends_at.to_fs(:long) %>, UTC</p>
+    <ul class="offers">
+      <% version.offers.each do |offer| %>
+        <li><span class="tag"><%= offer_text(offer, @campaign.currency) %></span></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

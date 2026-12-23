@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= content_for(:title) || "Promotions" %></title>
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= favicon_link_tag "icon.svg", type: "image/svg+xml" %>
+    <%= stylesheet_link_tag "admin", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <%= link_to "promotion-engine", admin_campaigns_path, class: "brand" %>
+      <nav aria-label="Main">
+        <%= link_to "Campaigns", admin_campaigns_path, "aria-current": ("page" if controller_name == "campaigns") %>
+        <%= link_to "Try a cart", admin_simulation_path, "aria-current": ("page" if controller_name == "simulations") %>
+      </nav>
+    </header>
+    <main id="main">
+      <% if notice %><p class="message" role="status"><%= notice %></p><% end %>
+      <% if alert %><p class="message problem" role="alert"><%= alert %></p><% end %>
+      <%= yield %>
+    </main>
+  </body>
+</html>

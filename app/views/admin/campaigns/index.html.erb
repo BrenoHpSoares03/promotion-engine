@@ -1,0 +1,28 @@
+<div class="heading">
+  <h1>Campaigns</h1>
+  <%= link_to "New campaign", new_admin_campaign_path, class: "button" %>
+</div>
+
+<% if @campaigns.empty? %>
+  <p>There are no campaigns yet. A store creates them here or through the API.</p>
+<% else %>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Campaign</th><th>Store</th><th>Status</th><th class="number">Uses</th><th class="number">Units left</th></tr></thead>
+      <tbody>
+        <% @campaigns.each do |campaign| %>
+          <% uses = campaign.limits.find { it.kind == "uses" } %>
+          <% units = campaign.limits.select { it.kind == "units" } %>
+          <% status = campaign_status(campaign) %>
+          <tr>
+            <td><%= link_to campaign.name, admin_campaign_path(campaign) %></td>
+            <td><%= campaign.store.name %></td>
+            <td><span class="status <%= status.downcase %>"><%= status %></span></td>
+            <td class="number"><%= uses ? "#{number_with_delimiter(uses.reserved + uses.confirmed)} of #{number_with_delimiter(uses.max)}" : "No limit" %></td>
+            <td class="number"><%= units.any? ? number_with_delimiter(units.sum { it.max - it.reserved - it.confirmed }) : "No limit" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
