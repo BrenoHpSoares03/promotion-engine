@@ -1,4 +1,5 @@
 ENV["RAILS_ENV"] = "test"
+ENV["EVENTS_TOPIC"] = "promotion-events-test"
 require "simplecov"
 SimpleCov.start do
   enable_coverage :branch

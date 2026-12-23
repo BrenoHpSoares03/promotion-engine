@@ -78,6 +78,12 @@ paths:
     post:
       summary: End a campaign now
       responses: { "200": { description: The campaign }, default: { $ref: "#/components/responses/Problem" } }
+  /v1/campaigns/{id}/stats:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Count the redemptions and discounts of a campaign, by minute for the last day
+      description: Counted from the events, so it can be a few seconds late.
+      responses: { "200": { description: The totals and the minutes }, default: { $ref: "#/components/responses/Problem" } }
   /v1/campaigns/{id}/coupons:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:

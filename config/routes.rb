@@ -10,6 +10,7 @@ Rails.application.routes.draw do
       resources :versions, only: :create
       resources :coupons, only: :create
       resources :coupon_batches, only: :create
+      resource :stats, only: :show
     end
     resources :coupon_batches, only: :show do
       get :coupons, on: :member

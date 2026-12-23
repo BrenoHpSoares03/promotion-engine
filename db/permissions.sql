@@ -19,4 +19,7 @@ GRANT SELECT, INSERT, UPDATE (created, updated_at) ON coupon_batches TO promotio
 GRANT SELECT, INSERT, UPDATE (disabled_at) ON coupons TO promotion_app;
 GRANT SELECT, INSERT, UPDATE (status, settled_at) ON redemptions TO promotion_app;
 GRANT SELECT, INSERT ON limit_usages TO promotion_app;
+GRANT SELECT, INSERT, UPDATE (published_at), DELETE ON outbox_events TO promotion_app;
+GRANT SELECT, INSERT, DELETE ON consumed_events TO promotion_app;
+GRANT SELECT, INSERT, UPDATE ON campaign_stats TO promotion_app;
 GRANT SELECT, INSERT, UPDATE (released_at) ON coupon_claims TO promotion_app;

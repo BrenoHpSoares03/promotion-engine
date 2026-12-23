@@ -35,6 +35,7 @@ module Campaigns
 
         versions.where(status: "published").update_all(status: "retired")
         draft.update!(status: "published")
+        Events::Outbox.add("campaign.published", key: id, data: { campaign_id: id, store_id:, name:, version: number })
       end
       Running.forget(store_id)
     end

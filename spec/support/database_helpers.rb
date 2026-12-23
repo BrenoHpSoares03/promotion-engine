@@ -42,7 +42,7 @@ module DatabaseHelpers
 
   def create_redemption(store_id: create_store, idempotency_key: SecureRandom.uuid, **values)
     insert(:redemptions, store_id:, idempotency_key:, request_hash: "hash", customer_ref: "customer-1",
-           currency: "BRL", cart: { items: [] }, explanation: { applied: [] },
+           currency: "BRL", cart: { items: [] }, explanation: { applied: [] }, uses: "[]",
            subtotal: 30_000, discount: 9_300, total: 20_700, expires_at: 10.minutes.from_now, **values)
   end
 

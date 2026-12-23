@@ -3,8 +3,8 @@
 A Rails promotions engine that finds the best discount for a cart and never exceeds a promotion's limits, even under
 heavy concurrency.
 
-**Work in progress.** So far it has campaigns, and an API that prices a cart and reserves its promotions. Events and the screen come
-next.
+**Work in progress.** So far it has campaigns, and an API that prices a cart and reserves its promotions, and reports. The screen
+comes next.
 
 ## Run it without Docker
 
@@ -18,10 +18,11 @@ bin/env bundle exec rspec
 
 The first tests cover the discount calculation, which needs neither Rails nor the database.
 
-`bin/setup` puts Ruby, PostgreSQL, Redis and the gems in `~/.local/share/promotion-engine`, about 2 GB, and starts servers
+`bin/setup` puts Ruby, PostgreSQL, Redis, Kafka and the gems in `~/.local/share/promotion-engine`, about 3 GB, and starts servers
 that only your user can reach. `bin/env` runs a command with those tools. `bin/services stop` stops the servers.
 
-With your own Ruby, PostgreSQL 18 and Redis 8, set `PGHOST`, `PGUSER` and `CACHE_REDIS_URL`, and run `bundle install`, `bin/rails db:prepare` and
+With your own Ruby, PostgreSQL 18, Redis 8 and Kafka 4, set `PGHOST`, `PGUSER`, `CACHE_REDIS_URL`,
+`QUEUE_REDIS_URL` and `KAFKA_BROKERS`, and run `bundle install`, `bin/rails db:prepare` and
 `bundle exec rspec`. That user has to be allowed to create databases and roles.
 
 ## Use the API
@@ -35,11 +36,13 @@ curl localhost:3000/v1/quotes -H "Authorization: Bearer $key" -H "Content-Type: 
 
 [docs/openapi.yml](docs/openapi.yml) describes every request, and the application checks requests against that same file.
 
-Two more processes do the work in the background:
+Four more processes do the work in the background:
 
 ```sh
 bin/env bin/rails processes:maintenance   # expires reservations, and resumes stopped batches
 bin/env bundle exec sidekiq               # creates coupons in batches
+bin/env bin/rails processes:publisher     # sends events to Kafka
+bin/env bundle exec karafka server        # reads the events and counts them for the reports
 ```
 
 ## How a cart is priced
@@ -82,6 +85,12 @@ every unit, budget and coupon for 10 minutes, or [nothing at all](docs/adr/0006-
 
 [These tests](spec/redemptions/concurrency_spec.rb) and [these](spec/requests/expiration_spec.rb) use up to 25 connections at once.
 
+## Events and reports
+
+Each reservation, confirmation, release and expiration writes [an event](docs/adr/0008-events-through-an-outbox.md) in the
+same transaction. If Kafka is down, purchases go on and the events wait. If an event arrives twice, the report
+[counts it once](spec/reporting/campaign_stats_spec.rb).
+
 ## What the database refuses
 
 | Situation                                                    | Defence                                                    | Test                                             |
@@ -103,3 +112,4 @@ every unit, budget and coupon for 10 minutes, or [nothing at all](docs/adr/0006-
 5. [Quotes prefer to answer, reservations prefer to be right](docs/adr/0005-quotes-prefer-to-answer.md)
 6. [How a reservation counts](docs/adr/0006-how-a-reservation-counts.md)
 7. [What is left to do is in the database](docs/adr/0007-background-work-is-in-the-database.md)
+8. [Events go through an outbox](docs/adr/0008-events-through-an-outbox.md)

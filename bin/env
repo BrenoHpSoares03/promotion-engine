@@ -10,9 +10,11 @@ fi
 
 export PROMOTION_ENV=1
 export BUNDLE_PATH="$PROMOTION_HOME/gems"
-# The servers have no network port, only sockets in a private folder.
+# The servers have no network port, only sockets in a private folder. Kafka cannot do that, so it listens on 127.0.0.1.
 export PGHOST="$PROMOTION_HOME/run" PGPORT=5432 PGUSER=promotion
 export CACHE_REDIS_URL="unix://$PROMOTION_HOME/run/cache.sock"
 export QUEUE_REDIS_URL="unix://$PROMOTION_HOME/run/queue.sock"
+export KAFKA_HOME="$PROMOTION_HOME/kafka" KAFKA_BROKERS="${KAFKA_BROKERS:-127.0.0.1:9092}"
+export JAVA_HOME="$PROMOTION_HOME/tools/lib/jvm"
 export PATH="$PROMOTION_HOME/tools/bin:$PATH"
 exec "$@"

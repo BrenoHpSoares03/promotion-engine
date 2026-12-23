@@ -108,6 +108,21 @@ CREATE TABLE public.ar_internal_metadata (
 
 
 --
+-- Name: campaign_stats; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.campaign_stats (
+    campaign_id uuid NOT NULL,
+    minute timestamp with time zone NOT NULL,
+    reserved bigint DEFAULT 0 NOT NULL,
+    confirmed bigint DEFAULT 0 NOT NULL,
+    released bigint DEFAULT 0 NOT NULL,
+    expired bigint DEFAULT 0 NOT NULL,
+    discount bigint DEFAULT 0 NOT NULL
+);
+
+
+--
 -- Name: campaign_versions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -138,6 +153,16 @@ CREATE TABLE public.campaigns (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT campaigns_currency_check CHECK ((currency ~ '^[A-Z]{3}$'::text)),
     CONSTRAINT campaigns_max_uses_per_customer_check CHECK ((max_uses_per_customer > 0))
+);
+
+
+--
+-- Name: consumed_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.consumed_events (
+    id uuid NOT NULL,
+    consumed_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -254,6 +279,20 @@ CREATE TABLE public.offers (
 
 
 --
+-- Name: outbox_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.outbox_events (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    kind text NOT NULL,
+    key uuid NOT NULL,
+    data jsonb NOT NULL,
+    occurred_at timestamp with time zone DEFAULT now() NOT NULL,
+    published_at timestamp with time zone
+);
+
+
+--
 -- Name: redemptions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -273,6 +312,7 @@ CREATE TABLE public.redemptions (
     expires_at timestamp with time zone NOT NULL,
     settled_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    uses jsonb NOT NULL,
     CONSTRAINT redemptions_add_up CHECK ((total = (subtotal - discount))),
     CONSTRAINT redemptions_currency_check CHECK ((currency ~ '^[A-Z]{3}$'::text)),
     CONSTRAINT redemptions_discount_check CHECK ((discount >= 0)),
@@ -313,6 +353,14 @@ ALTER TABLE ONLY public.ar_internal_metadata
 
 
 --
+-- Name: campaign_stats campaign_stats_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.campaign_stats
+    ADD CONSTRAINT campaign_stats_pkey PRIMARY KEY (campaign_id, minute);
+
+
+--
 -- Name: campaign_versions campaign_versions_campaign_id_number_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -342,6 +390,14 @@ ALTER TABLE ONLY public.campaigns
 
 ALTER TABLE ONLY public.campaigns
     ADD CONSTRAINT campaigns_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: consumed_events consumed_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.consumed_events
+    ADD CONSTRAINT consumed_events_pkey PRIMARY KEY (id);
 
 
 --
@@ -409,6 +465,14 @@ ALTER TABLE ONLY public.offers
 
 
 --
+-- Name: outbox_events outbox_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.outbox_events
+    ADD CONSTRAINT outbox_events_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: redemptions redemptions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -470,6 +534,13 @@ CREATE INDEX campaigns_by_store ON public.campaigns USING btree (store_id);
 
 
 --
+-- Name: consumed_events_by_age; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX consumed_events_by_age ON public.consumed_events USING btree (consumed_at);
+
+
+--
 -- Name: coupon_batches_unfinished; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -523,6 +594,20 @@ CREATE INDEX offers_by_version ON public.offers USING btree (campaign_version_id
 --
 
 CREATE UNIQUE INDEX offers_one_for_the_cart ON public.offers USING btree (campaign_version_id) WHERE ((sku IS NULL) AND (category IS NULL));
+
+
+--
+-- Name: outbox_events_done; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX outbox_events_done ON public.outbox_events USING btree (published_at) WHERE (published_at IS NOT NULL);
+
+
+--
+-- Name: outbox_events_waiting; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX outbox_events_waiting ON public.outbox_events USING btree (id) WHERE (published_at IS NULL);
 
 
 --
@@ -670,6 +755,7 @@ ALTER TABLE ONLY public.redemptions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261224020000'),
 ('20261224010000'),
 ('20261223230000'),
 ('20261223210100'),
