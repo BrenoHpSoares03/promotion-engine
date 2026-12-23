@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Runs a command with the tools that bin/setup installed: bin/env bundle exec rspec
+set -euo pipefail
+
+export PROMOTION_HOME="${PROMOTION_HOME:-$HOME/.local/share/promotion-engine}"
+if [ ! -d "$PROMOTION_HOME/tools" ]; then
+  echo "Run bin/setup first." >&2
+  exit 1
+fi
+
+export PROMOTION_ENV=1
+export BUNDLE_PATH="$PROMOTION_HOME/gems"
+# The server has no network port, only a socket in a private folder.
+export PGHOST="$PROMOTION_HOME/run" PGPORT=5432 PGUSER=promotion
+export PATH="$PROMOTION_HOME/tools/bin:$PATH"
+exec "$@"

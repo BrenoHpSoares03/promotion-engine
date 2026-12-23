@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Installs Ruby and PostgreSQL in a folder of your own, and prepares the databases. Needs no Docker and no
+# administrator access. Safe to run again.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export PROMOTION_HOME="${PROMOTION_HOME:-$HOME/.local/share/promotion-engine}"
+version=2.10.0-1
+checksum=73ffc9f5294c552c6abf3c647a014e3076a19e6dccd01286302e923a1cba9d1d
+
+if [ "$(uname -sm)" != "Linux x86_64" ]; then
+  echo "bin/setup supports Linux on x86_64. Elsewhere, install Ruby $(cat .ruby-version) and PostgreSQL 18 yourself." >&2
+  exit 1
+fi
+
+mkdir -p "$PROMOTION_HOME"
+if ! echo "$checksum  $PROMOTION_HOME/micromamba" | sha256sum --check --status 2>/dev/null; then
+  curl --fail --silent --show-error --location --output "$PROMOTION_HOME/micromamba.download" \
+    "https://github.com/mamba-org/micromamba-releases/releases/download/$version/micromamba-linux-64"
+  echo "$checksum  $PROMOTION_HOME/micromamba.download" | sha256sum --check --quiet
+  chmod +x "$PROMOTION_HOME/micromamba.download"
+  mv "$PROMOTION_HOME/micromamba.download" "$PROMOTION_HOME/micromamba"
+fi
+
+export MAMBA_ROOT_PREFIX="$PROMOTION_HOME/packages"
+if ! cmp --silent dev/environment.yml "$PROMOTION_HOME/installed.yml"; then
+  action=create
+  [ ! -d "$PROMOTION_HOME/tools/conda-meta" ] || action=update
+  "$PROMOTION_HOME/micromamba" "$action" --yes --quiet --prefix "$PROMOTION_HOME/tools" --file dev/environment.yml
+  cp dev/environment.yml "$PROMOTION_HOME/installed.yml"
+fi
+
+bin/env bundle install --quiet
+bin/services start
+VERBOSE=false bin/env bin/rails db:prepare
+echo "Ready. Try: bin/env bundle exec rspec"
