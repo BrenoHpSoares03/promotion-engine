@@ -85,6 +85,7 @@ RSpec.describe "Campaigns", type: :request do
     "paying for more than is bought" => { offers: [ { kind: "buy_x_pay_y", sku: "shirt", buy_quantity: 2, pay_quantity: 3 } ] },
     "a minimum for a product" => { offers: [ { kind: "percent", sku: "shirt", percent_bps: 1, min_subtotal: 100 } ] },
     "too many rows" => { limits: { units: [ { sku: "shirt", max: 100_001, strategy: "rows" } ] } },
+    "too many rows in all" => { limits: { units: %w[a b].map { { sku: it, max: 60_000, strategy: "rows" } } } },
     "the same unit limit twice" => { limits: { units: [ { sku: "shirt", max: 1 }, { sku: "shirt", max: 2 } ] } }
   }.each do |description, attributes|
     it "refuses #{description}" do
@@ -109,5 +110,12 @@ RSpec.describe "Campaigns", type: :request do
     [ 2, 3 ].map { |number| in_another_connection { Campaigns::Campaign.find(id).publish!(number) } }.each(&:value)
 
     expect(get_json("/v1/campaigns/#{id}")[:versions].count { it[:status] == "published" }).to eq(1)
+  end
+
+  it "refuses a coupon for a campaign without an offer for the cart" do
+    id = running_campaign
+    [ [ "coupons", { code: "WELCOME", single_use: true } ], [ "coupon_batches", { quantity: 1 } ] ].each do |path, body|
+      expect(post_json("/v1/campaigns/#{id}/#{path}", body)[:code]).to eq("no_cart_offer")
+    end
   end
 end

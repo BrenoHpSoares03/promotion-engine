@@ -68,4 +68,14 @@ RSpec.describe Monitoring, type: :request do
       expect(totals.all_values).to eq({ route: "quotes" } => 3)
     end
   end
+
+  it "shows a budget even when many products sold out" do
+    campaign_id = running_campaign(name: "Budget", limits: { budget: 100 })
+    run("UPDATE limits SET confirmed = 95 WHERE campaign_id = '#{campaign_id}'")
+    products = Array.new(110) { { sku: "product-#{it}", max: 1 } }
+    products.each_slice(100) { |units| run("UPDATE limits SET confirmed = 1 WHERE campaign_id = '#{running_campaign(limits: { units: })}'") }
+    described_class.check
+
+    expect(value(:promotion_limit_used_ratio, campaign: "Budget", kind: "budget", sku: "")).to eq(0.95)
+  end
 end

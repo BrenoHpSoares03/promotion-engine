@@ -14,7 +14,7 @@ locals {
   # Every process runs the same image. Each one gets only the secrets listed here.
   tasks = {
     api = {
-      group   = "api", count = 2, cpu = 1024, memory = 2048
+      count   = 2, cpu = 1024, memory = 2048
       command = ["puma", "--config", "config/puma.rb"]
       env     = { WEB_CONCURRENCY = 2, ADMIN_USER = "admin" }
       secrets = {
@@ -25,34 +25,34 @@ locals {
     }
     # Two of these can work side by side, because each one skips the rows that the other has.
     maintenance = {
-      group   = "workers", count = 2, cpu = 256, memory = 1024, env = local.without_key
+      count   = 2, cpu = 256, memory = 1024, env = local.without_key
       command = ["rails", "processes:maintenance"]
       secrets = { DATABASE_URL = local.database_url.promotion_worker }
     }
     sidekiq = {
-      group   = "workers", count = 2, cpu = 512, memory = 1024, env = local.without_key
+      count   = 2, cpu = 512, memory = 1024, env = local.without_key
       command = ["sidekiq", "--concurrency", "2"]
       secrets = { DATABASE_URL = local.database_url.promotion_worker }
     }
     # One, so that the events of a reservation leave in order.
     publisher = {
-      group   = "workers", count = 1, cpu = 256, memory = 1024, env = local.without_key
+      count   = 1, cpu = 256, memory = 1024, env = local.without_key
       command = ["rails", "processes:publisher"]
       secrets = { DATABASE_URL = local.database_url.promotion_publisher }
     }
     reporter = {
-      group   = "workers", count = 2, cpu = 256, memory = 1024, env = local.without_key
+      count   = 2, cpu = 256, memory = 1024, env = local.without_key
       command = ["karafka", "server"]
       secrets = { DATABASE_URL = local.database_url.promotion_reporter }
     }
     monitor = {
-      group   = "workers", count = 1, cpu = 256, memory = 1024, env = local.without_key
+      count   = 1, cpu = 256, memory = 1024, env = local.without_key
       command = ["rails", "processes:monitor"]
       secrets = { DATABASE_URL = local.database_url.promotion_monitor }
     }
     # Not a service. The deployment runs this task and waits for it before it updates the others.
     migrate = {
-      group   = "workers", count = 0, cpu = 512, memory = 1024
+      count   = 0, cpu = 512, memory = 1024
       command = ["sh", "-c", "rails db:migrate db:role_passwords && karafka topics migrate"]
       env = merge(local.without_key, {
         DATABASE_URL = "postgres://promotion@${aws_db_instance.promotion.endpoint}/${aws_db_instance.promotion.db_name}?${local.database_tls}"
@@ -134,8 +134,38 @@ resource "aws_ecs_task_definition" "promotion" {
   }])
 }
 
-resource "aws_ecs_service" "promotion" {
-  for_each        = local.services
+resource "aws_ecs_service" "api" {
+  name            = "api"
+  cluster         = aws_ecs_cluster.promotion.id
+  task_definition = aws_ecs_task_definition.promotion["api"].arn
+  launch_type     = "FARGATE"
+  desired_count   = local.tasks.api.count
+
+  # A version that does not start is replaced by the one before it.
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+
+  network_configuration {
+    subnets         = [for subnet in aws_subnet.private : subnet.id]
+    security_groups = [local.groups.api]
+  }
+
+  load_balancer {
+    target_group_arn = aws_lb_target_group.api.arn
+    container_name   = "api"
+    container_port   = 3000
+  }
+
+  lifecycle {
+    # Autoscaling decides this after the first deployment.
+    ignore_changes = [desired_count]
+  }
+}
+
+resource "aws_ecs_service" "workers" {
+  for_each        = { for name, task in local.services : name => task if name != "api" }
   name            = each.key
   cluster         = aws_ecs_cluster.promotion.id
   task_definition = aws_ecs_task_definition.promotion[each.key].arn
@@ -150,28 +180,14 @@ resource "aws_ecs_service" "promotion" {
 
   network_configuration {
     subnets         = [for subnet in aws_subnet.private : subnet.id]
-    security_groups = [local.groups[each.value.group]]
-  }
-
-  dynamic "load_balancer" {
-    for_each = each.key == "api" ? [aws_lb_target_group.api.arn] : []
-    content {
-      target_group_arn = load_balancer.value
-      container_name   = "api"
-      container_port   = 3000
-    }
-  }
-
-  lifecycle {
-    # Autoscaling decides this after the first deployment.
-    ignore_changes = [desired_count]
+    security_groups = [local.groups.workers]
   }
 }
 
 resource "aws_appautoscaling_target" "api" {
   service_namespace  = "ecs"
   scalable_dimension = "ecs:service:DesiredCount"
-  resource_id        = "service/${aws_ecs_cluster.promotion.name}/${aws_ecs_service.promotion["api"].name}"
+  resource_id        = "service/${aws_ecs_cluster.promotion.name}/${aws_ecs_service.api.name}"
   min_capacity       = local.tasks.api.count
   # Each task holds up to 10 database connections. In the load test, the database was the limit before the API was.
   max_capacity = 6

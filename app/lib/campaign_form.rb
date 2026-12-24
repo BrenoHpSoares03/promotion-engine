@@ -20,6 +20,7 @@ class CampaignForm
   def save
     errors.add(:store_id, "has to be chosen") unless Campaigns::Store.exists?(id: store_id)
     errors.add(:coupon, "is needed when the offer is for the whole cart") if coupon.blank? && sku.blank? && category.blank?
+    errors.add(:coupon, "is only for an offer for the whole cart") if coupon.present? && (sku.present? || category.present?)
     ApiContract.errors("NewCampaign", body.as_json).each { errors.add(:base, "#{it[:pointer]}: #{it[:detail]}") } if errors.empty?
     if errors.empty? && coupon.present?
       ApiContract.errors("NewCoupon", coupon_body.as_json).each { errors.add(:coupon, it[:detail]) }

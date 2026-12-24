@@ -9,11 +9,20 @@ module Campaigns
 
     scope :unfinished, -> { where("created < quantity") }
 
+    # Returns false if the queue is down or full. The batch is in the database, so it only starts later.
+    def self.enqueue(id)
+      CreateCouponsJob.perform_async(id)
+      true
+    rescue RedisClient::Error => error
+      logger.warn("coupon batch #{id} waits for the queue: #{error.class}")
+      false
+    end
+
     # Queues again the batches that stopped, for example because the queue lost the job.
     def self.resume_stopped(after: 1.minute)
       stopped = unfinished.where(updated_at: ..after.ago).order(:updated_at).limit(100).pluck(:id)
       where(id: stopped).update_all(updated_at: Time.current)
-      stopped.each { CreateCouponsJob.perform_async(it) }.size
+      stopped.take_while { enqueue(it) }.size
     end
 
     # The coupons and the position are written together, so a job that starts again never repeats or skips a slice.

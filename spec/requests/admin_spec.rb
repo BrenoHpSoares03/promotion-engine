@@ -69,6 +69,7 @@ RSpec.describe "Screen", type: :request do
     { percent: "1.234" } => "percent_bps",
     { sku: "" } => "Coupon is needed",
     { sku: "", coupon: "a b" } => "Coupon",
+    { coupon: "welcome" } => "only for an offer for the whole cart",
     { store_id: SecureRandom.uuid } => "has to be chosen",
     { ends_at: "2020-01-01T00:00" } => "ends_at must be after starts_at",
     { kind: "other" } => "kind",

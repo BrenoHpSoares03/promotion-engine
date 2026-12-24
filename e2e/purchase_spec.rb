@@ -36,7 +36,7 @@ RSpec.describe "A purchase" do
   end
 
   it "creates coupons in the background" do
-    id = campaign
+    id = campaign(offers: [ { kind: "percent", percent_bps: 1000 } ])
     batch = call(:post, "/v1/campaigns/#{id}/coupon_batches", { quantity: 12_000 })
 
     eventually { expect(call(:get, "/v1/coupon_batches/#{batch[:id]}")[:created]).to eq(12_000) }

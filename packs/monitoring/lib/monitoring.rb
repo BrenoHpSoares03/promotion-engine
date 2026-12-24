@@ -38,14 +38,19 @@ module Monitoring
     promotion_reservations: [ "Reservations that wait for a payment", <<~SQL ],
       SELECT count(*) AS value FROM redemptions WHERE status = 'reserved'
     SQL
+    # The first 100 of each kind, so that many products that sold out do not hide a budget.
     promotion_limit_used_ratio: [ "How much of each limit of the running campaigns was used", <<~SQL, %i[campaign kind sku] ]
-      SELECT campaigns.name AS campaign, limits.kind, coalesce(limits.sku, '') AS sku,
-             max(CASE strategy WHEN 'counter' THEN (reserved + confirmed)::float
-                 ELSE (SELECT count(*) FROM limit_units WHERE limit_id = limits.id AND state <> 'free') END / greatest(max, 1)) AS value
-      FROM limits JOIN campaigns ON campaigns.id = limits.campaign_id
-      JOIN campaign_versions ON campaign_versions.campaign_id = campaigns.id
-      WHERE campaign_versions.status = 'published' AND now() BETWEEN starts_at AND ends_at AND customer_ref IS NULL
-      GROUP BY 1, 2, 3 ORDER BY value DESC LIMIT 100
+      SELECT * FROM (
+        SELECT used.*, row_number() OVER (PARTITION BY kind ORDER BY value DESC) AS place FROM (
+          SELECT campaigns.name AS campaign, limits.kind, coalesce(limits.sku, '') AS sku,
+                 max(CASE strategy WHEN 'counter' THEN (reserved + confirmed)::float
+                     ELSE (SELECT count(*) FROM limit_units WHERE limit_id = limits.id AND state <> 'free') END / greatest(max, 1)) AS value
+          FROM limits JOIN campaigns ON campaigns.id = limits.campaign_id
+          JOIN campaign_versions ON campaign_versions.campaign_id = campaigns.id
+          WHERE campaign_versions.status = 'published' AND now() BETWEEN starts_at AND ends_at AND customer_ref IS NULL
+          GROUP BY 1, 2, 3
+        ) AS used
+      ) AS ranked WHERE place <= 100
     SQL
   }.freeze
 

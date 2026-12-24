@@ -25,12 +25,13 @@ resource "aws_secretsmanager_secret_version" "database_url" {
   secret_id                = aws_secretsmanager_secret.database_url[each.key].id
   secret_string_wo_version = local.passwords_version
   secret_string_wo = join("", [
-    "postgres://${each.key}:${ephemeral.random_password.user[each.key].result}",
+    "postgres://${each.key}:${local.saved_passwords[each.key]}",
     "@${aws_db_instance.promotion.endpoint}/${aws_db_instance.promotion.db_name}?${local.database_tls}",
   ])
 }
 
-# The migration task gives the users these passwords.
+# The migration task gives the users these passwords. They are read back from here for the addresses above, so both agree
+# even if the first apply stopped in the middle and the next one generated other passwords.
 resource "aws_secretsmanager_secret" "role_passwords" {
   # checkov:skip=CKV2_AWS_57:Rotated by raising passwords_version, because the migration task must also change the user.
   name       = "promotion/role-passwords"
@@ -41,6 +42,15 @@ resource "aws_secretsmanager_secret_version" "role_passwords" {
   secret_id                = aws_secretsmanager_secret.role_passwords.id
   secret_string_wo_version = local.passwords_version
   secret_string_wo         = jsonencode({ for user in local.users : user => ephemeral.random_password.user[user].result })
+}
+
+ephemeral "aws_secretsmanager_secret_version" "role_passwords" {
+  secret_id  = aws_secretsmanager_secret.role_passwords.id
+  version_id = aws_secretsmanager_secret_version.role_passwords.version_id
+}
+
+locals {
+  saved_passwords = jsondecode(ephemeral.aws_secretsmanager_secret_version.role_passwords.secret_string)
 }
 
 # What only the API knows: the key that signs its cookies, and the password of the screen.

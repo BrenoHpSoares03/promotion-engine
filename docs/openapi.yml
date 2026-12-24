@@ -198,7 +198,7 @@ components:
                     default: counter
                     description: >-
                       How the units are counted. With rows, simultaneous reservations do not wait for each other, and
-                      there can be up to 100,000 units.
+                      a campaign can have up to 100,000 units in all.
         version: { $ref: "#/components/schemas/CampaignVersion" }
     CampaignVersion:
       type: object

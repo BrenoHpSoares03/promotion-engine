@@ -15,7 +15,7 @@ module Redemptions
     end
 
     def call
-      replay || reserve || replay
+      replay || first_time || replay
     end
 
     private
@@ -26,6 +26,13 @@ module Redemptions
       return Result.new(redemption:, replayed: true) if redemption.request_hash == request_hash
 
       raise Refused.new(:idempotency_key_reused, "This Idempotency-Key was used for a different request")
+    end
+
+    # The first request may have finished while this one was being refused, and its answer is the right one.
+    def first_time
+      reserve
+    rescue Refused, Campaigns::CouponLookup::TooManyGuesses
+      replay || raise
     end
 
     # Everything that only reads happens before the transaction, which keeps the locks short.

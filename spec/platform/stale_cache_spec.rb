@@ -40,4 +40,13 @@ RSpec.describe StaleCache do
     expect { cache.fetch("id") { raise KeyError } }.to raise_error(KeyError)
     expect([ fetch(nil), fetch(1) ]).to eq([ nil, 1 ])
   end
+
+  it "forgets a value that no longer exists" do
+    fetch(1)
+    travel(6.seconds) do
+      expect(fetch(nil)).to be_nil
+      expect(cache.fetch("id") { nil }.value).to be_nil
+      expect(Rails.cache.read("test:id")).to be_nil
+    end
+  end
 end

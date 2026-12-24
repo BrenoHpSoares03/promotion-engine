@@ -14,7 +14,7 @@ class StaleCache
     @fresh_for = fresh_for
   end
 
-  # A nil is not stored.
+  # A nil is not stored, and the old value is forgotten.
   def fetch(id, &load)
     value, loaded_at = Rails.cache.read(key(id))
     return Entry.new(value: load_and_store(id, &load), estimate: false) unless loaded_at
@@ -44,7 +44,7 @@ class StaleCache
   def load_and_store(id)
     loaded_at = Time.current.to_f
     yield.tap do |value|
-      Rails.cache.write(key(id), [ value, loaded_at ], expires_in: KEPT_FOR) unless value.nil?
+      value.nil? ? delete(id) : Rails.cache.write(key(id), [ value, loaded_at ], expires_in: KEPT_FOR)
       Rails.cache.delete("#{key(id)}:refreshing")
     end
   end

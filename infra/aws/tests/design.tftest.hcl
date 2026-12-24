@@ -70,6 +70,14 @@ run "quotes_stay_up_without_the_database" {
   }
 }
 
+run "an_alarm_rings_when_no_task_is_running" {
+  command = plan
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.promotion["api-down"].treat_missing_data == "breaching"
+    error_message = "Without tasks there is no measurement, and that has to ring too."
+  }
+}
+
 run "nothing_is_open_to_the_internet" {
   command = plan
   assert {

@@ -170,4 +170,41 @@ RSpec.describe "Redemptions", type: :request do
   %w[counter rows].each do |strategy|
     context("with the strategy #{strategy}") { it_behaves_like "redemptions", strategy }
   end
+
+  it "keeps selling the last unit after a cart asked for too many" do
+    %w[counter rows].each do |strategy|
+      running_campaign(offers: [ { kind: "percent", sku: strategy, percent_bps: 2000 } ],
+                       limits: { units: [ { sku: strategy, max: 1, strategy: } ] })
+      line = ->(quantity) { cart({ sku: strategy, unit_price: 5000, quantity: }) }
+
+      expect(reserve(line.(2), total: 8000)[:code]).to eq("sold_out")
+      expect(reserve(line.(1), total: 4000)[:status]).to eq("reserved")
+    end
+  end
+
+  it "gives a repeated request its reservation, even if it was refused while the first one finished" do
+    id = running_campaign(limits: { units: [ { sku: "shirt", max: 2 } ] })
+    allow(Redemptions::Limits).to receive(:refuse_if_sold_out).and_wrap_original do |original, *arguments|
+      allow(Redemptions::Limits).to receive(:refuse_if_sold_out).and_call_original
+      reserve(cart, total: 8000, key: "order-1")
+      reserve(cart, total: 8000, key: "order-2")
+      original.call(*arguments)
+    end
+    repeated = Redemptions::Reserve.new(
+      store_id: store.first.id, idempotency_key: "order-1", currency: "USD", customer_ref: "c1", total: 8000,
+      cart: Pricing::Cart.new([ Pricing::Cart::Line.new(sku: "shirt", unit_price: 5000, quantity: 2) ])
+    ).call
+
+    expect(repeated).to have_attributes(replayed: true, redemption: have_attributes(status: "reserved"))
+    expect(limits_of(id)).to eq(units: [ 2, 0 ])
+  end
+
+  it "counts the units that a coupon discounted" do
+    id = running_campaign(offers: [ { kind: "percent", percent_bps: 1000 } ], limits: { units: [ { sku: "shirt", max: 2 } ] })
+    post_json("/v1/campaigns/#{id}/coupons", { code: "WELCOME", single_use: false })
+    reserve(cart(coupon: "WELCOME"), total: 9000)
+
+    expect(limits_of(id)).to eq(units: [ 2, 0 ])
+    expect(reserve(cart(coupon: "WELCOME"), total: 9000)[:code]).to eq("sold_out")
+  end
 end
