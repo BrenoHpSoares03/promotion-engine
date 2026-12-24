@@ -49,14 +49,17 @@ RSpec.describe "Coupon batches", type: :request do
     expect(second[:next]).to be_nil
   end
 
-  it "is queued later if the queue is down, or if the job was lost" do
-    allow(Campaigns::CreateCouponsJob).to receive(:perform_async).and_raise(RedisClient::CannotConnectError)
+  it "is queued later if the queue is down or full, or if the job was lost" do
+    allow(Campaigns::CreateCouponsJob).to receive(:perform_async).and_raise(RedisClient::CommandError, "OOM")
     id = create_batch(100)[:id]
     expect(response).to have_http_status(:accepted)
 
-    allow(Campaigns::CreateCouponsJob).to receive(:perform_async) { queued << it }
     expect(Campaigns::CouponBatch.resume_stopped).to eq(0)
-    travel(2.minutes) { 2.times { Campaigns::CouponBatch.resume_stopped } }
+    allow(Campaigns::CreateCouponsJob).to receive(:perform_async).and_raise(RedisClient::CannotConnectError)
+    travel(2.minutes) { expect(Campaigns::CouponBatch.resume_stopped).to eq(0) }
+
+    allow(Campaigns::CreateCouponsJob).to receive(:perform_async) { queued << it }
+    travel(4.minutes) { 2.times { Campaigns::CouponBatch.resume_stopped } }
     expect(queued).to eq([ id ])
   end
 

@@ -1,5 +1,6 @@
 module Redemptions
   # A limit has one row for each unit. Each reservation takes rows that nobody else is taking, so none of them waits.
+  # Rows only change when there are enough of them, so a cart that asks for too many does not hide the ones that are left.
   # The price is that the last unit can look sold out while someone holds it in a transaction that will be undone.
   module UnitRows
     class << self
@@ -11,7 +12,7 @@ module Redemptions
               LIMIT :amount FOR UPDATE SKIP LOCKED
             ), taken AS (
               UPDATE limit_units SET state = 'reserved', redemption_id = :redemption_id
-              FROM free WHERE limit_units.id = free.id RETURNING 1
+              FROM free WHERE limit_units.id = free.id AND (SELECT count(*) FROM free) = :amount RETURNING 1
             )
             INSERT INTO limit_usages (redemption_id, limit_id, amount)
             SELECT :redemption_id, :limit_id, :amount WHERE (SELECT count(*) FROM taken) = :amount
@@ -34,8 +35,8 @@ module Redemptions
         usages = Campaigns::Limit.joins("JOIN limit_usages ON limit_usages.limit_id = limits.id").order(:id)
                                  .where(strategy: "rows", limit_usages: { redemption_id: }).pluck(:id, "limit_usages.amount")
         usages.select do |limit_id, amount|
-          free = Campaigns::LimitUnit.where(limit_id:, state: "free").limit(amount).lock("FOR UPDATE SKIP LOCKED")
-          Campaigns::LimitUnit.where(id: free.pluck(:id)).update_all(state: "confirmed", redemption_id:) == amount
+          free = Campaigns::LimitUnit.where(limit_id:, state: "free").limit(amount).lock("FOR UPDATE SKIP LOCKED").pluck(:id)
+          free.size == amount && Campaigns::LimitUnit.where(id: free).update_all(state: "confirmed", redemption_id:)
         end.map(&:first)
       end
     end

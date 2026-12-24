@@ -12,7 +12,7 @@
 /spec
 /packs/*/spec
 /tmp/*
-.env*
-*.key
+**/.env*
+**/*.key
 # Without it, a new database is built by the migrations, which need no psql in the image.
 /db/structure.sql

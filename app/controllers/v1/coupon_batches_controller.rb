@@ -5,12 +5,10 @@ module V1
     # The coupons are created in the background. If the queue is down, the maintenance process starts it later.
     def create
       campaign = Campaigns::Campaign.where(store_id:).find(params[:campaign_id])
+      raise Campaigns::NoCartOffer unless campaign.cart_offer?
+
       batch = Campaigns::CouponBatch.create!(store_id:, campaign_id: campaign.id, **input("NewCouponBatch"))
-      begin
-        Campaigns::CreateCouponsJob.perform_async(batch.id)
-      rescue RedisClient::CannotConnectError => error
-        logger.warn("coupon batch #{batch.id} waits for the queue: #{error.message}")
-      end
+      Campaigns::CouponBatch.enqueue(batch.id)
       render json: batch_json(batch), status: :accepted
     end
 

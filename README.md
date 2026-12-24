@@ -182,4 +182,10 @@ On a computer with 4 virtual cores, which also ran the load test and the databas
 - The load test ran on one computer, together with everything it measured. It is not the limit of the design.
 - The screen has one user and password. A real product needs a user for each person, and a record of who changed what.
 - The check of the limits reads every reservation. With many millions, it should read a copy of the database.
+- Nothing limits how many requests a store sends, or how many times someone tries the password of the screen. A gateway in
+  front of the API has to do it.
 - Each campaign has one currency, and taxes and shipping are not calculated.
+
+## License
+
+[MIT](LICENSE)

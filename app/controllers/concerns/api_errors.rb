@@ -17,9 +17,10 @@ module ApiErrors
     "offers_one_for_the_cart" => "a version can have only one offer for the whole cart",
     "offers_pay_less_than_bought" => "pay_quantity must be less than buy_quantity",
     "offers_minimum_is_for_carts" => "min_subtotal is only for an offer for the whole cart",
-    "limits_only_units_have_rows" => "with the strategy rows there can be up to 100,000 units",
     "limits_one_of_each" => "each product can have only one limit of units"
   }.freeze
+
+  ROWS_LIMIT = "with the strategy rows, a campaign can have up to 100,000 units"
 
   included do
     rescue_from(Invalid) { problem(422, "invalid_request", it.message, errors: it.errors) }
@@ -27,6 +28,12 @@ module ApiErrors
       constraint = error.cause.result&.error_field(PG::Result::PG_DIAG_CONSTRAINT_NAME) if error.cause.is_a?(PG::Error)
       detail = BROKEN_RULES[constraint] or raise error
       problem(422, "invalid_request", "The request breaks a rule", errors: [ { pointer: "", detail: } ])
+    end
+    rescue_from(Campaigns::TooManyRows) do
+      problem(422, "invalid_request", "The request breaks a rule", errors: [ { pointer: "/limits/units", detail: ROWS_LIMIT } ])
+    end
+    rescue_from(Campaigns::NoCartOffer) do
+      problem(409, "no_cart_offer", "A coupon gives the offer for the whole cart, and this campaign has none")
     end
     rescue_from(ActionDispatch::Http::Parameters::ParseError) { problem(400, "invalid_json", "The body is not valid JSON") }
     rescue_from(ActiveRecord::RecordNotFound) { problem(404, "not_found", "There is nothing with this id") }

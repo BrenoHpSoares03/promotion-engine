@@ -21,13 +21,18 @@ module Campaigns
     end
 
     def uses
-      by_campaign = Hash.new { |hash, id| hash[id] = { discount: 0, units: Hash.new(0) } }
+      by_campaign = Hash.new { |hash, id| hash[id] = { discount: 0, units: {} } }
       @price.lines.select(&:offer).each do |line|
         use = by_campaign[running.offer(line.offer.id)[:campaign_id]]
         use[:discount] += line.offer_discount
-        use[:units][line.line.sku] += line.line.quantity
+        use[:units][line.line.sku] = line.line.quantity
       end
-      by_campaign[coupon.campaign_id][:discount] += @price.lines.sum(&:coupon_discount) if coupon
+      @price.lines.select { it.coupon_discount.positive? }.each do |line|
+        use = by_campaign[coupon.campaign_id]
+        use[:discount] += line.coupon_discount
+        # Once, even if the campaign also gave the offer of the product.
+        use[:units][line.line.sku] = line.line.quantity
+      end
       by_campaign.map { |campaign_id, use| Use.new(campaign_id:, **use) }
     end
 

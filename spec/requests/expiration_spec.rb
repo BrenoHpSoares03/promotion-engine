@@ -49,4 +49,16 @@ RSpec.describe "Expiration", type: :request do
     end
     expect(limits_of(campaign_id)).to eq(uses: [ 0, 0 ])
   end
+
+  it "does not stop for a counter that someone changed by hand" do
+    broken = running_campaign(limits: { uses: 5 })
+    reserve(cart, total: 8000)
+    sold = running_campaign(name: "Pens", limits: { uses: 5 }, offers: [ { kind: "percent", sku: "pen", percent_bps: 5000 } ])
+    reserve(cart({ sku: "pen", unit_price: 100, quantity: 1 }), total: 50)
+    run("UPDATE limits SET reserved = 0 WHERE campaign_id = '#{broken}'")
+
+    travel(11.minutes) { expect([ Redemptions::Expire.batch, Redemptions::Expire.batch ]).to eq([ 1, 0 ]) }
+    expect(limits_of(sold)).to eq(uses: [ 0, 0 ])
+    expect(Redemptions::Redemption.where(status: "reserved").count).to eq(1)
+  end
 end

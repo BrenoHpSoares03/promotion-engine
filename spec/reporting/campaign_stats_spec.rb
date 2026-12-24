@@ -55,6 +55,13 @@ RSpec.describe Reporting::CampaignStats, type: :request do
   end
 
   it "cannot read what is not an event of a version it knows" do
+    valid = { version: 1, id: SecureRandom.uuid, kind: "redemption.reserved", occurred_at: Time.now.iso8601,
+              data: { uses: [ { campaign_id: SecureRandom.uuid, discount: 1 } ] } }
+    expect(Reporting::Event.parse(valid.to_json)).to be_present
+    [ { id: "a" }, { id: 7 }, { data: { uses: [ { campaign_id: "a", discount: 1 } ] } },
+      { data: { uses: [ { campaign_id: SecureRandom.uuid, discount: "1" } ] } } ].each do |wrong|
+      expect(Reporting::Event.parse(valid.merge(wrong).to_json)).to be_nil
+    end
     [ "", "[]", "7", "{}", { version: 2 }.to_json, { version: 1, id: "a" }.to_json,
       { version: 1, id: "a", kind: "redemption.reserved", occurred_at: "now", data: {} }.to_json,
       { version: 1, id: "a", kind: "redemption.reserved", occurred_at: Time.now.iso8601, data: { uses: [ {} ] } }.to_json

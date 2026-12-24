@@ -31,7 +31,7 @@ reservations per second of one product.
 ## Consequences
 
 - Up to 200 per second there is no clear difference, so the simpler one wins.
-- Rows allow up to 100,000 units, because each one takes space and has to be created with the campaign.
+- Rows allow up to 100,000 units in a campaign, because each one takes space and has to be created with the campaign.
 - With rows, a customer can hear "sold out" while the last unit is held by a transaction that will be undone. Trying again
   works.
 - With rows, reading how many are left counts the rows of the campaign.

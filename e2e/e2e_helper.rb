@@ -46,8 +46,7 @@ module Client
   # Each test uses a product of its own.
   def sku = @sku ||= "sku-#{SecureRandom.hex(6)}"
 
-  def campaign(**attributes)
-    offers = [ { kind: "flash_price", sku:, price: 15_000 } ]
+  def campaign(offers: [ { kind: "flash_price", sku:, price: 15_000 } ], **attributes)
     version = { starts_at: (Time.now - 60).iso8601, ends_at: (Time.now + 3600).iso8601, offers: }
     id = call(:post, "/v1/campaigns", { name: "Flash", currency: "USD", version:, **attributes })[:id]
     call(:post, "/v1/campaigns/#{id}/publish", { version: 1 })
